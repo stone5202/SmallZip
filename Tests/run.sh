@@ -20,6 +20,7 @@ b=bytearray(open('big5.zip','rb').read());i=b.find('報告'.encode());b[i]^=1;op
 ( cd "$WORK"; mkdir -p mac/夾; echo 1 > mac/報告.txt; echo 2 > mac/夾/a.txt; echo 4 > mac/夾/a2.txt
   xattr -w com.apple.metadata:test 標籤 mac/報告.txt; xattr -w com.apple.metadata:test 夾標籤 mac/夾; xattr -w com.apple.metadata:test 唯讀 mac/夾/a.txt; chmod 444 mac/夾/a.txt
   tar cf mac.tar mac
+  (cd mac; tar cf ../dot.tar .)
   # tar 不會打包使用者自己的「._」檔，用 Python 補進去
   /usr/bin/python3 -I -c "
 import tarfile,io

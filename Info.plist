@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.9.1</string>
+	<string>0.10.0</string>
 	<key>CFBundleVersion</key>
-	<string>5</string>
+	<string>6</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hant</string>
 	<key>CFBundleLocalizations</key>
@@ -473,5 +473,19 @@
 			<string>Editor</string>
 		</dict>
 	</array>
+	<key>SUFeedURL</key>
+	<string>https://github.com/stone5202/SmallZip/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>9F4JnC9uIajoAoOEVVM0FLGDu4g9ydtshRqFFhKZnTY=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

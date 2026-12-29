@@ -98,6 +98,10 @@ do { let d = src("附屬"); try fm.createDirectory(at: d, withIntermediateDirect
     for f in [CompressOptions.Format.zip, .tar] { let (a, _) = try compress(["附屬"], .init(format: f), to: newOut()); let l = try engine.list(a, password: nil, token: CancelToken()); check(!l.entries.contains { $0.rawPath.contains("._") }, "\(f.title) 不放進資料夾裡的附屬檔", l.entries.map(\.rawPath)) }
     try fm.removeItem(at: d) }
 
+print("預設檔名")
+for (names, expected) in [(["報告1", "報告2"], "報告"), (["IMG_001", "IMG_002"], "IMG"), (["2026-12-01 甲", "2026-12-02 乙"], "2026-12"), (["會議紀錄", "會議通知"], "會議"), (["apple", "apricot"], nil), (["甲", "乙"], nil), (["report2025a", "report2025b"], "report2025"), (["值班表（一）", "值班表（二）"], "值班表"), (["data", "data"], "data")] as [([String], String?)] { same(Compressor.commonStart(names), expected, names.joined(separator: "、")) }
+same(Compressor.defaultName(for: [URL(fileURLWithPath: "/tmp/交班/甲.txt"), URL(fileURLWithPath: "/tmp/交班/乙.txt")]), "交班", "沒有共同開頭就用資料夾名稱")
+do { let d = fm.urls(for: .desktopDirectory, in: .userDomainMask)[0]; same(Compressor.defaultName(for: [d.appendingPathComponent("甲.txt"), d.appendingPathComponent("乙.txt")]), "壓縮檔", "桌面不當成檔名") }
 print("取消與進度")
 do { let o = newOut(), t = CancelToken(); DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { t.cancel() }
     do { try compress(["big.bin"], .init(format: .sevenZip, strength: 4), to: o, token: t); check(false, "取消") } catch { same(error as? ArchiveError, .cancelled, "取消") }; same(try fm.contentsOfDirectory(atPath: o.path), [], "取消後沒有殘留") }

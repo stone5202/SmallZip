@@ -2,16 +2,16 @@ import FinderSync
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, extract, compress, finder, defaults, about
+    case general, extract, compress, passwords, finder, defaults, about
     var id: String { rawValue }
     var title: LocalizedStringKey {
-        switch self { case .general: "一般"; case .extract: "解壓縮"; case .compress: "壓縮"; case .finder: "Finder 右鍵"; case .defaults: "預設程式"; case .about: "關於" }
+        switch self { case .general: "一般"; case .extract: "解壓縮"; case .compress: "壓縮"; case .passwords: "密碼本"; case .finder: "Finder 右鍵"; case .defaults: "預設程式"; case .about: "關於" }
     }
     var symbol: String {
-        switch self { case .general: "gearshape.fill"; case .extract: "arrow.up.bin.fill"; case .compress: "archivebox.fill"; case .finder: "cursorarrow.click.2"; case .defaults: "app.badge.checkmark.fill"; case .about: "info" }
+        switch self { case .general: "gearshape.fill"; case .extract: "arrow.up.bin.fill"; case .compress: "archivebox.fill"; case .passwords: "key.fill"; case .finder: "cursorarrow.click.2"; case .defaults: "app.badge.checkmark.fill"; case .about: "info" }
     }
     var color: Color {
-        switch self { case .general: .gray; case .extract: Theme.accent; case .compress: .indigo; case .finder: .blue; case .defaults: .green; case .about: .orange }
+        switch self { case .general: .gray; case .extract: Theme.accent; case .compress: .indigo; case .passwords: .pink; case .finder: .blue; case .defaults: .green; case .about: .orange }
     }
 }
 
@@ -24,7 +24,12 @@ struct SettingsView: View {
     @ObservedObject var store: PresetStore
     @ObservedObject var apps: DefaultApps
     let showOnboarding: () -> Void
+    /// 每一頁都一樣大，換頁時視窗不會跳動；放得下「預設程式」，更長的頁面用捲的。
+    static let size = CGSize(width: 660, height: 520)
     @State private var isMenuOn = FinderExtension.isEnabled
+    /// 正在編輯的卡片；preset 是 nil 表示新增。
+    private struct Editing: Identifiable { let id = UUID(); let preset: Preset? }
+    @State private var editing: Editing?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -55,7 +60,7 @@ struct SettingsView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .frame(width: 660, height: 460)
+        .frame(width: Self.size.width).frame(minHeight: Self.size.height - 32, maxHeight: .infinity)   // 標題列另外佔 32
         .ignoresSafeArea()
         .tint(Theme.accent)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in apps.refresh(); isMenuOn = FinderExtension.isEnabled }
@@ -66,6 +71,7 @@ struct SettingsView: View {
         case .general: general
         case .extract: extract
         case .compress: compress
+        case .passwords: VaultPage()
         case .finder: finder
         case .defaults: defaultApps
         case .about: AboutPage(updates: .shared)
@@ -83,6 +89,7 @@ struct SettingsView: View {
                 Divider()
                 SettingRow("最近打開的檔案", "只記在這台 Mac，顯示在「檔案」選單") { Button("清除") { NSDocumentController.shared.clearRecentDocuments(nil) }.tint(.primary) }
             }
+            card { SettingRow("檔案盒", "在選單列放一個圖示，把檔案拖過去先集中，再一起壓縮。開啟後關掉視窗也會留在選單列") { Toggle("檔案盒", isOn: $settings.showsShelf).switchStyle() } }
             card { SettingRow("首次設定", "重新走一次第一次打開時的畫面") { Button("打開…", action: showOnboarding).tint(.primary) } }
         }
     }
@@ -128,6 +135,8 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 1) { Text(preset.name); Text(preset.note).font(.caption).foregroundStyle(.secondary) }
                         Spacer()
                         if !preset.isBuiltIn {
+                            Button { editing = Editing(preset: preset) } label: { Image(systemName: "pencil") }
+                                .buttonStyle(.borderless).tint(.primary).help("修改這張卡片").accessibilityLabel("修改 \(preset.name)")
                             Button(role: .destructive) { store.remove(preset.id) } label: { Image(systemName: "trash") }
                                 .buttonStyle(.borderless).help("刪除這張卡片").accessibilityLabel("刪除 \(preset.name)")
                         }
@@ -135,8 +144,16 @@ struct SettingsView: View {
                         else { Button("設為預設") { store.defaultID = preset.id }.tint(.primary) }
                     }
                 }
+                Divider()
+                Button("新增卡片…") { editing = Editing(preset: nil) }.tint(.primary)
             }
-            note("在「建立壓縮檔」改好設定後，可以存成自己的卡片。")
+            note("在「建立壓縮檔」改好設定後，也可以存成自己的卡片。")
+        }
+        .sheet(item: $editing) { item in
+            PresetEditor(item.preset, save: { name, options in
+                if let preset = item.preset { store.update(preset.id, name: name, options: options) } else { _ = store.add(name: name, options: options) }
+                editing = nil
+            }, cancel: { editing = nil })
         }
     }
 
@@ -150,10 +167,12 @@ struct SettingsView: View {
                     Button(isMenuOn ? "更改…" : "開啟…") { FinderExtension.openSettings() }.tint(.primary)
                 }
             }
+            card { FinderMenuEditor(store: store) }
             card {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("「服務」子選單裡也有這些項目：")
-                    ForEach(Self.services.indices, id: \.self) { index in Label { Text(Self.services[index]) } icon: { Image(systemName: "checkmark").foregroundStyle(Theme.accent) } }
+                    if FinderExtension.isDesktopInICloud { Text("你的「桌面」和「文件」用 iCloud 同步，macOS 不讓第一層選單在那裡出現。請打開下面的「服務」項目，在那裡按右鍵也能用：").fixedSize(horizontal: false, vertical: true) }
+                    else { Text("「服務」裡也有這些項目，在用 iCloud 同步的資料夾也能用：") }
+                    ForEach(Self.services.indices, id: \.self) { index in Label { Text(Self.services[index]) } icon: { Image(systemName: "circle.fill").font(.system(size: 5)).foregroundStyle(.secondary) } }
                 }
                 Divider()
                 SettingRow("選擇要顯示的項目", "鍵盤 → 鍵盤快速鍵 → 服務") { Button("打開系統設定…") { SystemSettings.openServices() }.tint(.primary) }
@@ -243,14 +262,23 @@ private struct AboutPage: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                SettingRow("自動檢查新版本", "一天最多一次，只連到 GitHub 看版本號碼") { Toggle("自動檢查新版本", isOn: $updates.isAutomatic).switchStyle() }
+                SettingRow("自動檢查新版本", "一天最多一次，只連到 GitHub；按了「更新」才會下載") { Toggle("自動檢查新版本", isOn: $updates.isAutomatic).switchStyle() }
                 HStack {
-                    Text(status).foregroundStyle(.secondary)
+                    Text(status).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    if case .available = updates.state { Button("下載頁面") { NSWorkspace.shared.open(Updates.page) } }
-                    Button("立即檢查") { updates.check() }.disabled(updates.state == .checking)
+                    switch updates.state {
+                    case .available: Button("更新") { updates.update() }.buttonStyle(.borderedProminent)
+                    case .downloading: Button("取消") { updates.cancelDownload() }.tint(.primary)
+                    case .waiting, .installing: EmptyView()
+                    default: Button("立即檢查") { updates.check() }.disabled(updates.state == .checking).tint(.primary)
+                    }
                 }
-                .tint(.primary)
+                switch updates.state {
+                case .available(_, let notes) where !notes.isEmpty: Text(verbatim: notes).font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                case .downloading(let fraction?): ProgressView(value: fraction).accessibilityLabel("正在下載")
+                case .downloading, .installing: ProgressView().progressViewStyle(.linear)
+                default: EmptyView()
+                }
             }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading).cardSurface(cornerRadius: 12)
             VStack(alignment: .leading, spacing: 8) {
@@ -261,6 +289,7 @@ private struct AboutPage: View {
                     Button("7-Zip 原始碼") { NSWorkspace.shared.open(URL(string: "https://github.com/ip7z/7zip/tree/26.06")!) }
                 }
                 .tint(.primary)
+                Text("更新功能使用 Sparkle 2.11.1，以 MIT 授權。").foregroundStyle(.secondary)
             }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading).cardSurface(cornerRadius: 12)
         }
@@ -273,8 +302,11 @@ private extension AboutPage {
         case .idle: ""
         case .checking: "正在檢查…"
         case .latest: "已經是最新版本"
-        case .available(let version): "有新版本 \(version)"
-        case .failed: "現在查不到，請稍後再試"
+        case .available(let version, _): "有新版本 \(version)，更新後會自動重新打開"
+        case .downloading: "正在下載…"
+        case .waiting: "已下載，等工作做完、改過的檔案都處理好再更新"
+        case .installing: "正在安裝…"
+        case .failed(let message): "沒有完成：\(message)"
         }
     }
 }
@@ -283,6 +315,11 @@ private extension AboutPage {
 @MainActor
 enum FinderExtension {
     static var isEnabled: Bool { FIFinderSyncController.isExtensionEnabled }
+    /// 用 iCloud 同步的資料夾由 iCloud 自己的擴充功能獨占右鍵選單。
+    static var isDesktopInICloud: Bool {
+        let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
+        return FileManager.default.isUbiquitousItem(at: desktop) || getxattr(desktop.path, "com.apple.icloud.desktop", nil, 0, 0, 0) >= 0
+    }
     static func openSettings() { FIFinderSyncController.showExtensionManagementInterface() }
 }
 

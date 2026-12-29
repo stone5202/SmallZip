@@ -12,5 +12,7 @@ jobs:
         run: Tests/run.sh
       - name: 壓縮
         run: Tests/run-compress.sh
+      - name: 修改壓縮檔與預覽
+        run: Tests/run-edit.sh
       - name: 建置發布檔
         run: ./build.sh --release

@@ -54,6 +54,7 @@ do {
     var i = stat(); stat(o.appendingPathComponent("abs/ro/f.txt").path, &i); same(i.st_mode & 0o222, 0, "唯讀權限有還原")
 }
 
+do { let o = newOut(); let s = try extract("dot.tar", to: o); same(s.problems, [], "Mac 用「tar .」打包的不會誤報少檔案"); check(!files(o).contains { $0.contains("._") }, "沒有留下 ._.", files(o)) }
 print("密碼")
 expect(.wrongPassword, "ZIP 沒給密碼／錯密碼") { try extract("enc.zip", password: "bad", to: newOut()) }
 do { let o = newOut(); try extract("enc.zip", password: "pass 1", to: o); check(files(o).contains { $0.hasSuffix("a.txt") }, "ZIP 正確密碼", files(o)) }

@@ -31,6 +31,8 @@ final class PresetStore: ObservableObject {
         self.defaults = defaults
         custom = defaults.data(forKey: "presets").flatMap { try? JSONDecoder().decode([Preset].self, from: $0) } ?? []
         defaultID = defaults.string(forKey: "defaultPreset") ?? Preset.share.id
+        // 說明照目前的介面語言重寫，不用存檔時的。
+        for index in custom.indices { custom[index].note = Self.describe(custom[index].options) }
     }
 
     var all: [Preset] { Preset.builtIn + custom }
@@ -43,8 +45,9 @@ final class PresetStore: ObservableObject {
         return preset
     }
 
-    func update(_ id: String, options: CompressOptions) {
+    func update(_ id: String, name: String? = nil, options: CompressOptions) {
         guard let index = custom.firstIndex(where: { $0.id == id }) else { return }
+        if let name { custom[index].name = name }
         custom[index].options = options
         custom[index].note = Self.describe(options)
         save()
@@ -77,6 +80,7 @@ final class CompressModel: ObservableObject {
     @Published var usesPassword = false
     @Published var password = ""
     @Published var passwordAgain = ""
+    @Published var remembersPassword = false
     @Published private(set) var isChecking = false
     /// 開始壓縮後關閉視窗。
     var onStart: (() -> Void)?
@@ -159,14 +163,18 @@ final class CompressModel: ObservableObject {
         options.separate = separates
         let request = CompressRequest(items: items, destination: destination, name: name, options: options, password: usesPassword && !options.format.isTar ? password : nil)
         isChecking = true
+        let remembers = remembersPassword, name = outputName
         Self.confirmAndRun(request, totalSize: source?.totalSize) { [weak self] started in
             self?.isChecking = false
             if started { self?.onStart?() }
+        } onDone: { urls in
+            // 真的做好了才記住密碼。
+            if remembers, let password = request.password { Task { await PasswordVault.shared.add(name: urls.count == 1 ? urls[0].lastPathComponent : name, password: password) } }
         }
     }
 
     /// 給 Windows 用的先檢查檔名，有要改名或略過的就讓使用者確認，再交給背景壓縮。
-    static func confirmAndRun(_ request: CompressRequest, totalSize: Int64? = nil, completion: @escaping @MainActor (Bool) -> Void) {
+    static func confirmAndRun(_ request: CompressRequest, totalSize: Int64? = nil, completion: @escaping @MainActor (Bool) -> Void, onDone: (([URL]) -> Void)? = nil) {
         DispatchQueue.global(qos: .userInitiated).async {
             let notes = Result { request.options.forWindows ? try WindowsPlan(request.items, options: request.options, token: CancelToken()).notes : [] }
             let size = totalSize ?? CompressSource(request.items, options: request.options, token: CancelToken()).totalSize
@@ -186,7 +194,7 @@ final class CompressModel: ObservableObject {
                         NSApp.activate()
                         guard alert.runModal() == .alertFirstButtonReturn else { completion(false); return }
                     }
-                    JobCenter.shared.compress(request, totalSize: size)
+                    JobCenter.shared.compress(request, totalSize: size, onDone: onDone)
                     completion(true)
                 }
             }

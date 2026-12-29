@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class QuickLook: NSObject, @preconcurrency QLPreviewPanelDataSource, @preconcurrency QLPreviewPanelDelegate {
     private let model: ArchiveModel
-    weak var table: NSTableView?
+    weak var list: NSResponder?
     private var file: URL?
 
     init(_ model: ArchiveModel) { self.model = model }
@@ -41,8 +41,8 @@ final class QuickLook: NSObject, @preconcurrency QLPreviewPanelDataSource, @prec
 
     /// 預覽視窗在前面時，上下鍵仍然在清單裡換檔案。
     func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
-        guard event.type == .keyDown, [.upArrow, .downArrow].contains(event.specialKey) else { return false }
-        table?.keyDown(with: event)
+        guard event.type == .keyDown, [.upArrow, .downArrow, .leftArrow, .rightArrow].contains(event.specialKey) else { return false }
+        list?.keyDown(with: event)
         return true
     }
 }
@@ -127,9 +127,8 @@ struct SearchField: NSViewRepresentable {
 
         /// 打完字按 ↓ 就到清單裡選。
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-            guard selector == #selector(NSResponder.moveDown(_:)), let table = model.table, table.numberOfRows > 0 else { return false }
-            table.window?.makeFirstResponder(table)
-            if table.selectedRow < 0 { table.selectRowIndexes([0], byExtendingSelection: false) }
+            guard selector == #selector(NSResponder.moveDown(_:)), let list = model.focusList else { return false }
+            list()
             return true
         }
     }

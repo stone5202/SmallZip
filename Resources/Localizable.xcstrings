@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "zh-Hant",
   "strings": {
+    "%@ · 檔案很多，只列出前面一部分": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Too many files; showing only the first part"
+          }
+        }
+      }
+    },
     "%@ 的預設程式": {
       "localizations": {
         "en": {
@@ -303,22 +313,62 @@
         }
       }
     },
-    "「服務」子選單裡也有這些項目：": {
+    "「%@」改過了，要存回壓縮檔嗎？": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These are also in the Services submenu:"
+            "value": "“%@” was changed. Save it back to the archive?"
           }
         }
       }
     },
-    "一天最多一次，只連到 GitHub 看版本號碼": {
+    "「%@」改過了，還沒存回壓縮檔": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "At most once a day. Only reads the version number from GitHub."
+            "value": "“%@” has changes that aren’t saved back to the archive"
+          }
+        }
+      }
+    },
+    "「%@」的檔名裡有換行，沒辦法單獨處理。請先改名，或改用「全部解壓縮」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name “%@” contains a line break, so it can’t be handled on its own. Rename it first, or use Extract All."
+          }
+        }
+      }
+    },
+    "「服務」已經打開的動作，這裡就不再顯示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions already on in Services aren’t shown here"
+          }
+        }
+      }
+    },
+    "「服務」裡也有這些項目，在用 iCloud 同步的資料夾也能用：": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These items are also in Services, and work in folders synced with iCloud:"
+          }
+        }
+      }
+    },
+    "一天最多一次，只連到 GitHub；按了「更新」才會下載": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most once a day, and only contacts GitHub. Nothing is downloaded until you click Update."
           }
         }
       }
@@ -343,12 +393,52 @@
         }
       }
     },
-    "下載頁面": {
+    "上次有檔案還沒存回壓縮檔": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download Page"
+            "value": "Some files weren’t saved back last time"
+          }
+        }
+      }
+    },
+    "上移": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Up"
+          }
+        }
+      }
+    },
+    "下一個先做": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do next"
+          }
+        }
+      }
+    },
+    "下一個先做 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do %@ next"
+          }
+        }
+      }
+    },
+    "下移": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Down"
           }
         }
       }
@@ -385,12 +475,42 @@
         }
       }
     },
+    "不和「服務」重複": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t repeat Services items"
+          }
+        }
+      }
+    },
     "不壓縮": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Store"
+          }
+        }
+      }
+    },
+    "不存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t Save"
+          }
+        }
+      }
+    },
+    "不能把壓縮檔加進它自己裡面。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An archive can’t be added to itself."
           }
         }
       }
@@ -505,6 +625,16 @@
         }
       }
     },
+    "你的「桌面」和「文件」用 iCloud 同步，macOS 不讓第一層選單在那裡出現。請打開下面的「服務」項目，在那裡按右鍵也能用：": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Desktop and Documents sync with iCloud, and macOS doesn’t show the top-level menu there. Turn on these Services items to use them from the right-click menu there too:"
+          }
+        }
+      }
+    },
     "使用 7-Zip 26.06，版權屬於 Igor Pavlov，以 GNU LGPL 授權；RAR 的部分另有 unRAR 使用限制，只能解壓縮。": {
       "localizations": {
         "en": {
@@ -545,12 +675,52 @@
         }
       }
     },
+    "修改 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit %@"
+          }
+        }
+      }
+    },
+    "修改卡片": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Preset"
+          }
+        }
+      }
+    },
+    "修改後的內容和預期不同，所以沒有存檔，原本的壓縮檔沒有變。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The result didn’t match what was expected, so nothing was saved. The original archive is unchanged."
+          }
+        }
+      }
+    },
     "修改日期": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Date Modified"
+          }
+        }
+      }
+    },
+    "修改這張卡片": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit this preset"
           }
         }
       }
@@ -573,6 +743,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "傳統加密": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legacy"
           }
         }
       }
@@ -627,12 +807,32 @@
         }
       }
     },
+    "全部不存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t Save Any"
+          }
+        }
+      }
+    },
     "全部取消": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Cancel All"
+          }
+        }
+      }
+    },
+    "全部存回並結束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save All and Quit"
           }
         }
       }
@@ -683,6 +883,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld tasks"
+          }
+        }
+      }
+    },
+    "共有 %lld 個檔案改過。": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file has changes."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files have changes."
+                }
+              }
+            }
           }
         }
       }
@@ -767,12 +989,42 @@
         }
       }
     },
+    "列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List"
+          }
+        }
+      }
+    },
+    "刪除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
     "刪除 %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Delete %@"
+          }
+        }
+      }
+    },
+    "刪除後沒辦法復原，請先確定你還記得這個密碼。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be undone. Make sure you still know this password."
           }
         }
       }
@@ -817,6 +1069,56 @@
         }
       }
     },
+    "加入檔案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Files"
+          }
+        }
+      }
+    },
+    "加入檔案…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Files…"
+          }
+        }
+      }
+    },
+    "加入檔案到壓縮檔…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Files to Archive…"
+          }
+        }
+      }
+    },
+    "加入檔案到這個資料夾，也可以直接拖進來": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add files to this folder. You can also drag them in."
+          }
+        }
+      }
+    },
+    "加入設定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Setting"
+          }
+        }
+      }
+    },
     "加密方式": {
       "localizations": {
         "en": {
@@ -843,6 +1145,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Original archive?"
+          }
+        }
+      }
+    },
+    "取代": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
           }
         }
       }
@@ -877,6 +1189,26 @@
         }
       }
     },
+    "取消固定在最上層": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop keeping on top"
+          }
+        }
+      }
+    },
+    "另存…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save As…"
+          }
+        }
+      }
+    },
     "只有 ZIP 和 7z 可以分卷": {
       "localizations": {
         "en": {
@@ -907,6 +1239,16 @@
         }
       }
     },
+    "只清掉清單，檔案還在原處": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the list only. The files stay where they are."
+          }
+        }
+      }
+    },
     "只記在這台 Mac，顯示在「檔案」選單": {
       "localizations": {
         "en": {
@@ -927,12 +1269,32 @@
         }
       }
     },
+    "只顯示前幾件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Fewer"
+          }
+        }
+      }
+    },
     "右鍵第一層選單": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Main right-click menu"
+          }
+        }
+      }
+    },
+    "右鍵選單只多一行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds just one line to the right-click menu"
           }
         }
       }
@@ -963,6 +1325,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "名稱不能是「.」「..」，也不能有「/」或換行。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name can’t be “.” or “..” and can’t contain “/” or line breaks."
           }
         }
       }
@@ -1017,12 +1389,32 @@
         }
       }
     },
+    "固定在最上層": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep on Top"
+          }
+        }
+      }
+    },
     "固定的資料夾": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A fixed folder"
+          }
+        }
+      }
+    },
+    "圖示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icons"
           }
         }
       }
@@ -1047,12 +1439,12 @@
         }
       }
     },
-    "在「建立壓縮檔」改好設定後，可以存成自己的卡片。": {
+    "在「建立壓縮檔」改好設定後，也可以存成自己的卡片。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adjust the options in Create Archive, then save them as your own preset."
+            "value": "You can also save your own presets from the New Archive window."
           }
         }
       }
@@ -1073,6 +1465,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on SmallZip in System Settings"
+          }
+        }
+      }
+    },
+    "在選單列放一個圖示，把檔案拖過去先集中，再一起壓縮。開啟後關掉視窗也會留在選單列": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a menu bar icon where you can collect files and compress them together. SmallZip stays in the menu bar after you close its windows."
           }
         }
       }
@@ -1127,6 +1529,26 @@
         }
       }
     },
+    "壓縮成 ZIP，在 Windows 解開時中文檔名不會亂碼，不能用的字元會自動換掉。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates a ZIP whose Chinese file names display correctly on Windows. Characters Windows can’t use are replaced."
+          }
+        }
+      }
+    },
+    "壓縮成「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress as “%@”"
+          }
+        }
+      }
+    },
     "壓縮檔": {
       "localizations": {
         "en": {
@@ -1137,12 +1559,42 @@
         }
       }
     },
+    "壓縮檔不完整或有損壞，不能修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This archive is incomplete or damaged and can’t be changed."
+          }
+        }
+      }
+    },
     "壓縮檔內容": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Archive contents"
+          }
+        }
+      }
+    },
+    "壓縮檔已更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive updated"
+          }
+        }
+      }
+    },
+    "壓縮檔所在的資料夾不能寫入，所以沒辦法修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder that contains this archive can’t be written to, so the archive can’t be changed."
           }
         }
       }
@@ -1173,6 +1625,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "The archive is damaged"
+          }
+        }
+      }
+    },
+    "壓縮檔案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress Files"
+          }
+        }
+      }
+    },
+    "壓縮檔沒有修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive not changed"
+          }
+        }
+      }
+    },
+    "壓縮檔沒有改成功，原本的檔案沒有變。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive couldn’t be changed. The original is unchanged."
+          }
+        }
+      }
+    },
+    "壓縮檔裡已經有同名的項目，要取代嗎？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items with the same names are already in the archive. Replace them?"
+          }
+        }
+      }
+    },
+    "壓縮檔裡已經沒有原本的資料夾，請改用「另存…」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original folder is no longer in the archive. Use Save As instead."
+          }
+        }
+      }
+    },
+    "壓縮檔裡有好幾個同名的項目，分不出是哪一個，請改用「另存…」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The archive has several items with this name. Use Save As… instead."
           }
         }
       }
@@ -1277,6 +1789,56 @@
         }
       }
     },
+    "存回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "存回「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save “%@”"
+          }
+        }
+      }
+    },
+    "存回並關閉": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and Close"
+          }
+        }
+      }
+    },
+    "存回之後，這個檔案再改會自動存回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After this, further changes to the file are saved automatically."
+          }
+        }
+      }
+    },
+    "存回之後，這個檔案再改會自動存回；按 ⌘Z 可以還原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After this, further changes to the file are saved automatically. Press ⌘Z to undo."
+          }
+        }
+      }
+    },
     "存成我的卡片": {
       "localizations": {
         "en": {
@@ -1357,6 +1919,36 @@
         }
       }
     },
+    "密碼存在這台 Mac 的鑰匙圈，不會上傳，也不會同步到其他裝置。更新小壓縮之後，系統可能會再問一次能不能使用。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwords are kept in this Mac’s keychain. They are never uploaded or synced. After SmallZip is updated, macOS may ask again whether it can use them."
+          }
+        }
+      }
+    },
+    "密碼本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwords"
+          }
+        }
+      }
+    },
+    "密碼本的內容讀不出來。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved passwords couldn’t be read."
+          }
+        }
+      }
+    },
     "密碼用完就清除": {
       "localizations": {
         "en": {
@@ -1387,6 +1979,26 @@
         }
       }
     },
+    "小壓縮上次沒有正常結束。改過的檔案已經放到「下載」資料夾。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmallZip didn’t quit normally last time. Your edited files are now in the Downloads folder."
+          }
+        }
+      }
+    },
+    "小壓縮的密碼本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SmallZip Passwords"
+          }
+        }
+      }
+    },
     "小壓縮進度": {
       "localizations": {
         "en": {
@@ -1403,6 +2015,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show progress"
+          }
+        }
+      }
+    },
+    "已下載，等工作做完、改過的檔案都處理好再更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded. The update starts when tasks finish and changed files are dealt with."
           }
         }
       }
@@ -1531,6 +2153,16 @@
         }
       }
     },
+    "已鎖上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        }
+      }
+    },
     "已開啟": {
       "localizations": {
         "en": {
@@ -1567,6 +2199,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create Archive…"
+          }
+        }
+      }
+    },
+    "從壓縮檔刪除…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from Archive…"
+          }
+        }
+      }
+    },
+    "從密碼本選": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose from saved passwords"
+          }
+        }
+      }
+    },
+    "從檔案盒拿掉": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from shelf"
           }
         }
       }
@@ -1663,6 +2325,46 @@
         }
       }
     },
+    "把${files}壓縮成${format}": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress ${files} as ${format}"
+          }
+        }
+      }
+    },
+    "把${files}壓縮給 Windows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress ${files} for Windows"
+          }
+        }
+      }
+    },
+    "把「%@」改回預設值": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset %@ to default"
+          }
+        }
+      }
+    },
+    "把檔案和資料夾壓縮成一個壓縮檔。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compresses files and folders into one archive."
+          }
+        }
+      }
+    },
     "把檔案或資料夾拖到這裡": {
       "localizations": {
         "en": {
@@ -1683,6 +2385,16 @@
         }
       }
     },
+    "把檔案拖到這裡先集中，再一起壓縮": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag files here to collect them, then compress them together"
+          }
+        }
+      }
+    },
     "拖曳這裡可以傳送整個壓縮檔": {
       "localizations": {
         "en": {
@@ -1693,12 +2405,64 @@
         }
       }
     },
+    "拖這裡，一次帶走 %lld 個項目": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Drag here to take %lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Drag here to take all %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "拷貝": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copy"
+          }
+        }
+      }
+    },
+    "拷貝全部檔案，到 Finder 按 ⌘V 貼上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy all files, then press ⌘V in Finder to paste"
+          }
+        }
+      }
+    },
+    "拷貝密碼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy password"
+          }
+        }
+      }
+    },
+    "拷貝密碼（一分鐘後自動清除）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy password (cleared after one minute)"
           }
         }
       }
@@ -1813,6 +2577,116 @@
         }
       }
     },
+    "收進「小壓縮」子選單": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put items in a SmallZip submenu"
+          }
+        }
+      }
+    },
+    "改名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        }
+      }
+    },
+    "改名…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename…"
+          }
+        }
+      }
+    },
+    "改回預設值": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to default"
+          }
+        }
+      }
+    },
+    "改由「服務」顯示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown in Services"
+          }
+        }
+      }
+    },
+    "救回的 ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovered "
+          }
+        }
+      }
+    },
+    "新名稱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New name"
+          }
+        }
+      }
+    },
+    "新增…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add…"
+          }
+        }
+      }
+    },
+    "新增卡片": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Preset"
+          }
+        }
+      }
+    },
+    "新增卡片…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Preset…"
+          }
+        }
+      }
+    },
+    "新增密碼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Password"
+          }
+        }
+      }
+    },
     "日文（Shift-JIS）": {
       "localizations": {
         "en": {
@@ -1853,12 +2727,42 @@
         }
       }
     },
+    "更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        }
+      }
+    },
     "更新「%@」": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Update “%@”"
+          }
+        }
+      }
+    },
+    "更新功能使用 Sparkle 2.11.1，以 MIT 授權。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates are handled by Sparkle 2.11.1, under the MIT License."
+          }
+        }
+      }
+    },
+    "更新檔沒有通過簽名核對，所以沒有安裝。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update didn’t pass signature verification, so it wasn’t installed."
           }
         }
       }
@@ -1893,12 +2797,54 @@
         }
       }
     },
+    "會直接修改這個壓縮檔，不會放到垃圾桶。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This changes the archive directly. Items don’t go to the Trash. "
+          }
+        }
+      }
+    },
+    "會直接修改這個壓縮檔，不會放到垃圾桶。視窗關閉前可以用「還原」復原。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This changes the archive itself; nothing goes to the Trash. You can use Undo until you close the window."
+          }
+        }
+      }
+    },
     "會記住格式、強度和其他選項，不會記住密碼。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Saves the format, compression and other options, but not the password."
+          }
+        }
+      }
+    },
+    "有 %lld 個檔案改過，還沒存回壓縮檔": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file has changes that aren’t saved back"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files have changes that aren’t saved back"
+                }
+              }
+            }
           }
         }
       }
@@ -1921,6 +2867,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "有不完整的檔案還沒決定要不要保留": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some incomplete results are waiting for your decision"
           }
         }
       }
@@ -1965,6 +2921,16 @@
         }
       }
     },
+    "有兩個項目都叫「%@」，請分開加入不同的資料夾。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two items are named “%@”. Add them to different folders."
+          }
+        }
+      }
+    },
     "有密碼保護": {
       "localizations": {
         "en": {
@@ -1981,6 +2947,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %@ available"
+          }
+        }
+      }
+    },
+    "有新版本 %@，更新後會自動重新打開": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is available. SmallZip reopens after updating."
+          }
+        }
+      }
+    },
+    "有檔案讀不到，所以沒有加入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was added because a file couldn’t be read. "
+          }
+        }
+      }
+    },
+    "未命名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled"
+          }
+        }
+      }
+    },
+    "查看和使用記住的密碼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "view and use saved passwords"
           }
         }
       }
@@ -2021,6 +3027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "檔名也有加密，用小壓縮打開並輸入密碼才看得到內容。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File names are encrypted too. Open it with SmallZip and enter the password to see what’s inside."
           }
         }
       }
@@ -2095,12 +3111,42 @@
         }
       }
     },
+    "檔案夾": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder"
+          }
+        }
+      }
+    },
     "檔案或資料夾的名稱，用逗號分開，可以用 * 代表任何文字": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "File or folder names separated by commas. Use * to match any text."
+          }
+        }
+      }
+    },
+    "檔案盒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Shelf"
+          }
+        }
+      }
+    },
+    "檔案盒：把檔案拖到這裡先集中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Shelf: drag files here to collect them"
           }
         }
       }
@@ -2145,12 +3191,52 @@
         }
       }
     },
+    "正在下載": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading"
+          }
+        }
+      }
+    },
+    "正在下載…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading…"
+          }
+        }
+      }
+    },
+    "正在修改壓縮檔": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating archive"
+          }
+        }
+      }
+    },
     "正在壓縮": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Compressing"
+          }
+        }
+      }
+    },
+    "正在安裝…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing…"
           }
         }
       }
@@ -2235,6 +3321,16 @@
         }
       }
     },
+    "沒有加入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Added"
+          }
+        }
+      }
+    },
     "沒有可以壓縮的檔案。": {
       "localizations": {
         "en": {
@@ -2251,6 +3347,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t compress"
+          }
+        }
+      }
+    },
+    "沒有存回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved back"
+          }
+        }
+      }
+    },
+    "沒有存好": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save"
+          }
+        }
+      }
+    },
+    "沒有完成：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not completed: %@"
           }
         }
       }
@@ -2325,6 +3451,66 @@
         }
       }
     },
+    "沒辦法存回壓縮檔，原本的檔案沒有變：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save the archive. The original is unchanged: %@"
+          }
+        }
+      }
+    },
+    "沒辦法準備修改用的副本：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t prepare a working copy: %@"
+          }
+        }
+      }
+    },
+    "沒辦法留一份可以還原的舊版，所以沒有修改：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No changes were made because a version for Undo couldn’t be kept: %@"
+          }
+        }
+      }
+    },
+    "沒辦法還原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Undo"
+          }
+        }
+      }
+    },
+    "清掉並結束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove and Quit"
+          }
+        }
+      }
+    },
+    "清空": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
     "清除": {
       "localizations": {
         "en": {
@@ -2365,22 +3551,42 @@
         }
       }
     },
-    "現在查不到，請稍後再試": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t check. Try again later."
-          }
-        }
-      }
-    },
     "現在結束會取消還沒完成的工作，做到一半的檔案會清掉。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Quitting now cancels unfinished tasks and removes partial files."
+          }
+        }
+      }
+    },
+    "現在結束會清掉這些檔案。要保留的話，先在進度小視窗選擇。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you quit now, these files will be removed. To keep them, choose in the progress window first."
+          }
+        }
+      }
+    },
+    "現在連不上 GitHub，請稍後再試。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t reach GitHub right now. Try again later."
+          }
+        }
+      }
+    },
+    "用 Touch ID 或登入密碼打開": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Touch ID or your login password"
           }
         }
       }
@@ -2471,6 +3677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "確認密碼正確後才會記住": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved only after the password is confirmed"
           }
         }
       }
@@ -2655,6 +3871,48 @@
         }
       }
     },
+    "要刪除「%@」嗎？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”?"
+          }
+        }
+      }
+    },
+    "要從壓縮檔刪除「%@」嗎？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@” from the archive?"
+          }
+        }
+      }
+    },
+    "要從壓縮檔刪除這 %lld 項嗎？": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld item from the archive?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld items from the archive?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "視窗": {
       "localizations": {
         "en": {
@@ -2671,6 +3929,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extract"
+          }
+        }
+      }
+    },
+    "解壓縮${archive}": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract ${archive}"
           }
         }
       }
@@ -2755,6 +4023,16 @@
         }
       }
     },
+    "解壓縮檔案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract Archive"
+          }
+        }
+      }
+    },
     "解壓縮沒有完成。": {
       "localizations": {
         "en": {
@@ -2787,6 +4065,26 @@
         }
       }
     },
+    "解鎖…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock…"
+          }
+        }
+      }
+    },
+    "解開壓縮檔，交出裡面的檔案和資料夾。中文檔名會自動判斷編碼。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracts an archive and returns its files and folders. File name encoding is detected automatically."
+          }
+        }
+      }
+    },
     "解開後 %@": {
       "localizations": {
         "en": {
@@ -2803,6 +4101,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archive after extraction"
+          }
+        }
+      }
+    },
+    "記在密碼本，下次可以直接選": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this password for next time"
           }
         }
       }
@@ -2857,6 +4165,46 @@
         }
       }
     },
+    "請先把小壓縮移到「應用程式」資料夾，再更新。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move SmallZip to the Applications folder before updating."
+          }
+        }
+      }
+    },
+    "請先選擇要不要存回，再繼續。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose whether to save it back before continuing."
+          }
+        }
+      }
+    },
+    "請先選正確的檔名，才能修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick the correct file names before making changes."
+          }
+        }
+      }
+    },
+    "請輸入名稱。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a name."
+          }
+        }
+      }
+    },
     "請輸入密碼": {
       "localizations": {
         "en": {
@@ -2883,6 +4231,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paste"
+          }
+        }
+      }
+    },
+    "資料夾會整個換掉，不會合併。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folders are replaced completely, not merged."
           }
         }
       }
@@ -2987,6 +4345,16 @@
         }
       }
     },
+    "這個壓縮檔已經被別的程式改過或移走，請關掉視窗再重新打開。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app changed or moved this archive. Close the window and open it again."
+          }
+        }
+      }
+    },
     "這個壓縮檔需要密碼。": {
       "localizations": {
         "en": {
@@ -3017,12 +4385,102 @@
         }
       }
     },
+    "這個磁碟不能留舊版，之後沒辦法還原。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This disk can’t keep an earlier version, so you won’t be able to undo this."
+          }
+        }
+      }
+    },
+    "這是 macOS 輔助檔的名稱，請換一個。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This name is reserved for macOS helper files. Choose another."
+          }
+        }
+      }
+    },
+    "這是從另一個壓縮檔裡打開的副本，請先解壓縮出來再修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a copy opened from inside another archive. Extract it first to make changes."
+          }
+        }
+      }
+    },
+    "這種壓縮檔只能查看和解壓縮，不能直接修改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This kind of archive can be viewed and extracted, but not changed."
+          }
+        }
+      }
+    },
+    "這裡列不出內容，請用小壓縮打開。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The contents can’t be listed here. Open it with SmallZip."
+          }
+        }
+      }
+    },
+    "這裡已經有「%@」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” already exists here."
+          }
+        }
+      }
+    },
     "選一個檔案，這裡會顯示內容": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select a file to see it here"
+          }
+        }
+      }
+    },
+    "選到其他檔案時": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When other files are selected"
+          }
+        }
+      }
+    },
+    "選到壓縮檔時": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When archives are selected"
+          }
+        }
+      }
+    },
+    "選取的項目裡沒有可以加入的檔案。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no files to add in the selected items."
           }
         }
       }
@@ -3077,7 +4535,7 @@
         }
       }
     },
-    "還有 %lld 件": {
+    "還有 %lld 件…": {
       "localizations": {
         "en": {
           "variations": {
@@ -3085,13 +4543,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld more"
+                  "value": "%lld More…"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld more"
+                  "value": "%lld More…"
                 }
               }
             }
@@ -3105,6 +4563,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tasks are still running"
+          }
+        }
+      }
+    },
+    "還沒有記住的密碼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved passwords"
+          }
+        }
+      }
+    },
+    "重做": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo"
           }
         }
       }
@@ -3125,6 +4603,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keyboard → Keyboard Shortcuts → Services"
+          }
+        }
+      }
+    },
+    "鎖上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock"
+          }
+        }
+      }
+    },
+    "鑰匙圈沒有開放使用：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The keychain isn’t available: %@"
           }
         }
       }

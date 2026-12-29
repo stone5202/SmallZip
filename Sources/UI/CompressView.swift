@@ -8,10 +8,11 @@ struct CompressView: View {
     @State private var isNaming = false
     @State private var newName = ""
     @State private var showsPassword = false
-    static let optionsKey = "showsCompressOptions"
-    /// 展開或收合「更多選項」時，視窗跟著變高或變矮。
-    let onOptions: (Bool) -> Void
-    @AppStorage(optionsKey) private var showsOptions = false
+    /// 內容的高度改變時（展開更多選項、加入項目），視窗跟著變高或變矮。
+    let onHeight: (CGFloat) -> Void
+    @State private var footerHeight: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+    @AppStorage("showsCompressOptions") private var showsOptions = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,12 +26,13 @@ struct CompressView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
-                .padding(.bottom, 14)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0; onHeight($0 + footerHeight) }
             }
             .scrollBounceBehavior(.basedOnSize)
             footer.padding(.horizontal, 20).padding(.vertical, 14)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0; onHeight(contentHeight + $0) }
         }
-        .frame(minWidth: 560, maxWidth: .infinity, minHeight: 440, maxHeight: .infinity)
+        .frame(minWidth: 560, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity)
         .contentShape(Rectangle())
         .dropDestination(for: URL.self) { urls, _ in
             model.add(urls.filter(\.isFileURL))
@@ -122,7 +124,7 @@ struct CompressView: View {
 
     private var options: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Button { showsOptions.toggle(); onOptions(showsOptions) } label: {
+            Button { showsOptions.toggle() } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "chevron.right").font(.caption.weight(.bold)).rotationEffect(.degrees(showsOptions ? 90 : 0))
                     Text("更多選項")
@@ -177,7 +179,9 @@ struct CompressView: View {
                 .textFieldStyle(.roundedBorder)
                 Button { showsPassword.toggle() } label: { Image(systemName: showsPassword ? "eye.slash" : "eye") }
                     .buttonStyle(.borderless).tint(.primary).help(showsPassword ? "隱藏密碼" : "顯示密碼").accessibilityLabel(showsPassword ? "隱藏密碼" : "顯示密碼")
+                VaultButton { model.password = $0; model.passwordAgain = $0 }
             }
+            Toggle("記在密碼本，下次可以直接選", isOn: $model.remembersPassword)
             if model.options.format == .zip {
                 Picker("加密方式", selection: $model.options.encryption) {
                     Text("AES-256：安全，Windows 要用 7-Zip 開").tag(CompressOptions.Encryption.aes)

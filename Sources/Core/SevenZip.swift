@@ -56,6 +56,7 @@ struct ArchiveEntry {
     var modified = ""
     var isEncrypted = false
     var isMarkedUTF8 = false
+    var method = ""
 }
 
 struct ArchiveListing {
@@ -65,6 +66,10 @@ struct ArchiveListing {
     var warnings: [String] = []
     /// .tar.gz 這類：先解外層，再直接把 tar 接給第二個 7zz 讀。
     var isCompressedTar = false
+    /// 連檔名都加密，沒有密碼看不到內容（7z）。
+    var hidesNames = false
+    /// Mac 內建的 tar 用的 PAX 格式；引擎讀得到，但不能修改。
+    var isPAX = false
 }
 
 /// 呼叫 App 內附的 7zz。這裡的函式都會等到結束才返回，要在背景執行緒呼叫。
@@ -93,6 +98,9 @@ struct SevenZip {
             throw Self.error(from: output.errors, fallback: isVolume
                 ? loc("分卷打不開：請把所有分卷（.001、.002…）放在同一個資料夾，再打開 .001。")
                 : loc("打不開這個檔案。它可能不是壓縮檔，或已經損壞。"))
+        }
+        if password != nil, listing.type == "7z" {
+            do { _ = try run([arguments], password: nil, token: token) } catch ArchiveError.needPassword { listing.hidesNames = true }
         }
         // .Z、.lzma 這類單一檔案的格式不記檔名，照 7zz 的規則用壓縮檔的名稱去掉副檔名。
         if listing.entries.isEmpty, output.status == 0, Self.streamTypes.contains(listing.type) {
@@ -139,6 +147,7 @@ struct SevenZip {
             if !inEntries {
                 if text == "----------" { inEntries = true }
                 else if text.hasPrefix("Type = ") { listing.type = String(text.dropFirst(7)) }
+                else if text.hasPrefix("Characteristics = ") { listing.isPAX = text.contains(" PAX") }
                 continue
             }
             guard let mark = text.range(of: " = ") else {
@@ -153,6 +162,7 @@ struct SevenZip {
             case "Size": current?.size = Int64(value) ?? 0
             case "Modified": current?.modified = String(value.prefix(16))
             case "Encrypted": current?.isEncrypted = value == "+"
+            case "Method": current?.method = value
             case "Characteristics": current?.isMarkedUTF8 = value.contains("UTF8")
             default: break
             }
@@ -171,8 +181,7 @@ struct SevenZip {
         var listFile: URL?
         defer { if let listFile { try? FileManager.default.removeItem(at: listFile) } }
         if let paths {
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("small-zip-\(UUID().uuidString).txt")
-            try Data(paths.joined(separator: "\n").utf8).write(to: url)
+            let url = try Self.listFile(paths)
             listFile = url
             options += ["-scsUTF-8", "-i@" + url.path]
         }
@@ -196,6 +205,18 @@ struct SevenZip {
     }
 
     // MARK: 執行
+
+    /// 路徑寫在清單檔裡交給引擎，一行一個；檔名本身有換行就沒辦法表示，先擋下來說清楚。
+    static func listFile(_ lines: [String]) throws -> URL {
+        // Finder 的自訂圖示檔就叫「Icon\r」，很常見，也不是使用者的資料，不為了它停下來。
+        if let bad = lines.first(where: { !$0.hasSuffix("Icon\r") && $0.unicodeScalars.contains { $0 == "\n" || $0 == "\r" } }) {
+            let name = (bad as NSString).lastPathComponent.split(whereSeparator: \.isNewline).joined(separator: " ")
+            throw ArchiveError.failed(loc("「\(name)」的檔名裡有換行，沒辦法單獨處理。請先改名，或改用「全部解壓縮」。"))
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("small-zip-\(UUID().uuidString).txt")
+        try Data(lines.joined(separator: "\n").utf8).write(to: url)
+        return url
+    }
 
     static func error(from errors: [String], fallback: String) -> ArchiveError {
         let text = errors.joined(separator: "\n")

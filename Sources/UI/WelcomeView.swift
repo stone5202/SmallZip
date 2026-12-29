@@ -17,7 +17,7 @@ struct WelcomeView: View {
                     Text("ZIP、7z、RAR、TAR 都能打開，中文檔名不亂碼").font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                if case .available(let version) = updates.state { Button("有新版本 \(version)") { NSWorkspace.shared.open(Updates.page) }.tint(.primary) }
+                if case .available(let version, _) = updates.state { Button("有新版本 \(version)") { AppDelegate.shared.showSettings(.about) }.tint(.primary) }
             }
             VStack(spacing: 14) {
                 Image(systemName: isTargeted ? "tray.and.arrow.down.fill" : "tray.and.arrow.down")
@@ -40,7 +40,7 @@ struct WelcomeView: View {
         }
         .padding([.horizontal, .bottom], 24)
         .padding(.top, 4)
-        .frame(width: 520, height: 360)
+        .frame(width: 480, height: 300)
         .contentShape(Rectangle())
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)

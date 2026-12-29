@@ -5,35 +5,39 @@ import FinderSync
 final class FinderMenu: FIFinderSync {
     override init() {
         super.init()
+        // 用 iCloud 同步的「桌面」和「文件」由 iCloud 自己的擴充功能獨占，另外指定那些資料夾也不會出現（已實測）；那裡靠「服務」。
         FIFinderSyncController.default().directoryURLs = [URL(fileURLWithPath: "/")]
     }
 
-    private static let actions: [FinderBridge.Action] = [.extract, .browse, .windows, .zip, .compress]
+    /// 上次顯示的項目；Finder 只會傳回 tag，不會保留其他資料。
+    private var items: [MenuConfig.Item] = []
 
     override func menu(for kind: FIMenuKind) -> NSMenu? {
         let files = FIFinderSyncController.default().selectedItemURLs() ?? []
         guard kind == .contextualMenuForItems, !files.isEmpty else { return nil }
+        // 讀主程式的設定；讀不到時用預設的項目。
+        let defaults = UserDefaults(suiteName: MenuConfig.suite) ?? .standard
+        let config = MenuConfig(from: defaults)
+        items = config.items(files.allSatisfy(FinderBridge.isArchive) ? .archives : .files, presets: defaults.data(forKey: MenuConfig.presetsKey)).filter(\.isOn)
+        if config.skipsServices == true { let services = MenuConfig.activeServices(); items.removeAll { services.contains($0.id) } }
+        guard !items.isEmpty else { return nil }
         let menu = NSMenu()
-        func add(_ title: String, _ action: FinderBridge.Action, _ symbol: String) {
-            let item = NSMenuItem(title: title, action: #selector(run(_:)), keyEquivalent: "")
-            // Finder 只會傳回 tag，不會保留其他資料。
-            item.tag = Self.actions.firstIndex(of: action)!
-            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-            menu.addItem(item)
+        for (index, item) in items.enumerated() {
+            let entry = NSMenuItem(title: item.title, action: #selector(run(_:)), keyEquivalent: "")
+            entry.tag = index
+            entry.image = NSImage(systemSymbolName: item.symbol, accessibilityDescription: nil)
+            menu.addItem(entry)
         }
-        if files.allSatisfy(FinderBridge.isArchive) {
-            add(String(localized: "解壓縮到這裡"), .extract, "arrow.up.bin")
-            add(String(localized: "查看壓縮檔內容"), .browse, "list.bullet")
-        } else {
-            add(String(localized: "壓縮給 Windows"), .windows, "pc")
-            add(String(localized: "壓縮成 ZIP"), .zip, "archivebox")
-            add(String(localized: "壓縮…"), .compress, "slider.horizontal.3")
-        }
-        return menu
+        guard config.usesSubmenu else { return menu }
+        let outer = NSMenu(), holder = NSMenuItem(title: String(localized: "小壓縮"), action: nil, keyEquivalent: "")
+        holder.image = NSImage(systemSymbolName: "archivebox", accessibilityDescription: nil)
+        holder.submenu = menu
+        outer.addItem(holder)
+        return outer
     }
 
     @objc private func run(_ item: NSMenuItem) {
-        guard Self.actions.indices.contains(item.tag), let files = FIFinderSyncController.default().selectedItemURLs(), !files.isEmpty else { return }
-        FinderBridge.send(Self.actions[item.tag], files)
+        guard items.indices.contains(item.tag), let files = FIFinderSyncController.default().selectedItemURLs(), !files.isEmpty else { return }
+        FinderBridge.send(items[item.tag].action, files, preset: items[item.tag].preset)
     }
 }

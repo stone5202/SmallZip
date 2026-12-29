@@ -11,7 +11,12 @@ final class Job: ObservableObject, Identifiable {
         case problem(title: String, details: [String], canKeep: Bool)
     }
 
-    enum Kind { case extract, compress, test }
+    enum Kind {
+        case extract, compress, test, edit
+        var running: String { switch self { case .extract: return loc("正在解壓縮"); case .compress: return loc("正在壓縮"); case .test: return loc("正在檢驗"); case .edit: return loc("正在修改壓縮檔") } }
+        var done: String { switch self { case .extract: return loc("解壓縮完成"); case .compress: return loc("壓縮完成"); case .test: return loc("沒有損壞"); case .edit: return loc("壓縮檔已更新") } }
+        var failed: String { switch self { case .extract: return loc("沒有解開"); case .compress: return loc("沒有壓縮成功"); case .test: return loc("沒有檢驗完成"); case .edit: return loc("壓縮檔沒有修改") } }
+    }
 
     nonisolated let id = UUID()
     let kind: Kind
@@ -23,6 +28,7 @@ final class Job: ObservableObject, Identifiable {
     @Published var state = State.waiting
     @Published var fraction = 0.0
     fileprivate var staged: StagedFiles?
+    fileprivate var started: Date?
     fileprivate var stateChanges: AnyCancellable?
     /// 做好的檔案，完成後可以按「顯示」。
     @Published fileprivate(set) var results: [URL] = []
@@ -41,10 +47,18 @@ final class JobCenter: ObservableObject {
 
     @Published private(set) var jobs: [Job] = []
     private let queue = DispatchQueue(label: "extract", qos: .userInitiated)
+    /// 還沒輪到的工作；順序看 jobs。cancel 會通知等結果的人。
+    private var waiting: [UUID: (run: () -> Void, cancel: () -> Void)] = [:]
+    private var isRunning = false
     private lazy var panel = ProgressPanel(center: self)
 
     /// 所有工作都處理完、小視窗也收起來之後。
     var onIdle: (() -> Void)?
+
+    /// 部分損壞的壓縮檔解出來的檔案，還在等使用者決定要不要保留。
+    var hasLeftovers: Bool { jobs.contains { $0.staged != nil } }
+    /// 工作做完或失敗時通知；參數是花了幾秒。
+    var onFinish: ((Job, TimeInterval) -> Void)?
 
     var isWorking: Bool { jobs.contains { $0.state == .running || $0.state == .waiting } }
 
@@ -75,13 +89,15 @@ final class JobCenter: ObservableObject {
     }
 
     /// 壓縮並放到目的地。
-    func compress(_ request: CompressRequest, totalSize: Int64) {
+    func compress(_ request: CompressRequest, totalSize: Int64, onDone: (([URL]) -> Void)? = nil) {
         let title = request.options.separate ? loc("\(request.items.count) 個壓縮檔") : Compressor.fileName(request.name, options: request.options)
         let job = Job(.compress, title: title, totalSize: totalSize, format: request.options.format.title)
         start(job, { try Compressor.compress(request, engine: .bundled(), token: $0, progress: $1) }) { [weak self] result in
             guard let self else { return }
             switch result {
-            case .success(let staged) where staged.problems.isEmpty: self.finish(job, staged)
+            case .success(let staged) where staged.problems.isEmpty:
+                self.finish(job, staged)
+                if !job.results.isEmpty { onDone?(job.results) }
             case .success(let staged):
                 job.staged = staged
                 job.state = .problem(title: loc("有些檔案沒有壓進去"), details: staged.problems, canKeep: true)
@@ -89,7 +105,7 @@ final class JobCenter: ObservableObject {
                 self.fail(job, error) { folder in
                     var request = request
                     request.destination = folder
-                    self.compress(request, totalSize: totalSize)
+                    self.compress(request, totalSize: totalSize, onDone: onDone)
                 }
             }
         }
@@ -106,6 +122,20 @@ final class JobCenter: ObservableObject {
             case .failure(ArchiveError.wrongPassword): self.remove(job); onWrongPassword()
             case .failure(let error): self.fail(job, error)
             }
+        }
+    }
+
+    /// 直接修改壓縮檔；成功時交回修改前的版本。
+    func edit(_ request: EditRequest, size: Int64, keepingPreviousIn backup: URL?, completion: @escaping (Result<URL?, Error>) -> Void) {
+        let job = Job(.edit, title: request.archive.lastPathComponent, totalSize: size, format: request.listing.type)
+        start(job, { try ArchiveEditor.apply(request, keepingPreviousIn: backup, engine: .bundled(), token: $0, progress: $1) }) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success: self.complete(job)
+            case .failure(ArchiveError.wrongPassword): self.remove(job)
+            case .failure(let error): self.fail(job, error)
+            }
+            completion(result)
         }
     }
 
@@ -132,17 +162,46 @@ final class JobCenter: ObservableObject {
 
     private func start<Output>(_ job: Job, _ work: @escaping @Sendable (CancelToken, @escaping (Double) -> Void) throws -> Output, completion: @escaping @MainActor (Result<Output, Error>) -> Void) {
         // 整張清單也要跟著狀態更新：失敗時收起「收合」，縮成膠囊時自動展開。
-        job.stateChanges = job.$state.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() }
+        job.stateChanges = job.$state.dropFirst().sink { [weak self, weak job] state in
+            self?.objectWillChange.send()
+            // 之後按「保留」又變成完成時不用再通知一次。
+            guard state != .running, state != .waiting, let job, let started = job.started else { return }
+            job.started = nil
+            DispatchQueue.main.async { self?.onFinish?(job, Date().timeIntervalSince(started)) }
+        }
         jobs.append(job)
         panel.show()
         let token = job.token
-        queue.async {
-            DispatchQueue.main.async { if job.state == .waiting, !token.isCancelled { job.state = .running } }
-            let result = Result {
-                try work(token) { value in DispatchQueue.main.async { job.fraction = max(job.fraction, value) } }
+        waiting[job.id] = ({ [queue] in
+            queue.async {
+                // 工作中不讓 Mac 因為閒置而睡眠；螢幕還是可以關。
+                let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "SmallZip")
+                defer { ProcessInfo.processInfo.endActivity(activity) }
+                let result = Result {
+                    try work(token) { value in DispatchQueue.main.async { job.fraction = max(job.fraction, value) } }
+                }
+                DispatchQueue.main.async {
+                    self.isRunning = false
+                    completion(result)
+                    self.runNext()
+                }
             }
-            DispatchQueue.main.async { completion(result) }
-        }
+        }, { completion(.failure(ArchiveError.cancelled)) })
+        runNext()
+    }
+
+    private func runNext() {
+        guard !isRunning, let job = jobs.first(where: { waiting[$0.id] != nil }), let next = waiting.removeValue(forKey: job.id) else { return }
+        isRunning = true
+        job.started = Date()
+        job.state = .running
+        next.run()
+    }
+
+    /// 排到其他等待中的工作前面。
+    func prioritize(_ job: Job) {
+        guard job.state == .waiting, let old = jobs.firstIndex(where: { $0 === job }), let first = jobs.firstIndex(where: { $0.state == .waiting }), first < old else { return }
+        jobs.insert(jobs.remove(at: old), at: first)
     }
 
     private func finish(_ job: Job, _ staged: StagedFiles, source: URL? = nil) {
@@ -195,7 +254,7 @@ final class JobCenter: ObservableObject {
     private func fail(_ job: Job, _ error: Error, relocate: ((URL) -> Void)? = nil) {
         if case ArchiveError.cancelled = error { remove(job); return }
         if case ArchiveError.notWritable = error { job.relocate = relocate }
-        job.state = .problem(title: job.kind == .extract ? loc("沒有解開") : job.kind == .test ? loc("沒有檢驗完成") : loc("沒有壓縮成功"), details: [error.localizedDescription], canKeep: false)
+        job.state = .problem(title: job.kind.failed, details: [error.localizedDescription], canKeep: false)
     }
 
     // MARK: 使用者操作
@@ -213,7 +272,7 @@ final class JobCenter: ObservableObject {
         if let folder = AppSettings.chooseFolder(startingAt: desktop, prompt: loc("存到這裡")) { relocate(job, to: folder) }
     }
 
-    func cancel(_ job: Job) { job.token.cancel(); if job.state == .waiting { remove(job) } }
+    func cancel(_ job: Job) { job.token.cancel(); waiting.removeValue(forKey: job.id)?.cancel() }
 
     func cancelActive() { jobs.filter { $0.state == .running || $0.state == .waiting }.forEach(cancel) }
 
@@ -235,7 +294,12 @@ final class JobCenter: ObservableObject {
 
     /// 結束 App 前停止所有工作，等暫存檔清乾淨再繼續。
     func cancelAll(then finished: @escaping () -> Void) {
+        onIdle = nil   // 已經在結束了，不要再觸發一次
         jobs.forEach { $0.token.cancel(); $0.staged = nil }
+        // 還沒輪到的也要通知，不然等結果的人（例如拖到 Finder）會一直等。
+        let cancelled = waiting.values.map(\.cancel)
+        waiting = [:]
+        cancelled.forEach { $0() }
         queue.async { DispatchQueue.main.async(execute: finished) }
     }
 }
@@ -289,6 +353,8 @@ struct ProgressList: View {
     @ObservedObject var center: JobCenter
     let onSize: (CGSize) -> Void
     @State private var isCollapsed = false
+    /// 超過四件時，展開看全部。
+    @State private var showsAll = false
 
     private var active: [Job] { center.jobs.filter { $0.state == .running || $0.state == .waiting } }
     /// 收合時如果有失敗或要回答的事，自動展開。
@@ -310,10 +376,12 @@ struct ProgressList: View {
 
     private var list: some View {
         VStack(spacing: 10) {
-            ForEach(center.jobs.prefix(4)) { JobRow(job: $0, center: center) }
+            if showsAll, center.jobs.count > 4 {
+                ScrollView { LazyVStack(spacing: 10) { ForEach(center.jobs) { JobRow(job: $0, center: center) } } }.frame(height: 380)
+            } else { ForEach(center.jobs.prefix(4)) { JobRow(job: $0, center: center) } }
             if !active.isEmpty {
                 HStack(spacing: 12) {
-                    if center.jobs.count > 4 { Text("還有 \(center.jobs.count - 4) 件").foregroundStyle(.secondary) }
+                    if center.jobs.count > 4 { Button(showsAll ? "只顯示前幾件" : "還有 \(center.jobs.count - 4) 件…") { showsAll.toggle() } }
                     Spacer()
                     if active.count > 1 { Button("全部取消") { center.cancelActive() } }
                     Button("收合") { isCollapsed = true }.help("縮成小膠囊，工作繼續進行")
@@ -364,6 +432,11 @@ private struct JobRow: View {
                     }
                 }
                 Spacer(minLength: 0)
+                // 修改壓縮檔要照原本的順序，不能插隊。
+                if job.state == .waiting, job.kind != .edit, center.jobs.first(where: { $0.state == .waiting }) !== job {
+                    Button { center.prioritize(job) } label: { Image(systemName: "arrow.up.circle.fill").font(.title3).symbolRenderingMode(.hierarchical) }
+                        .buttonStyle(.plain).foregroundStyle(.secondary).help("下一個先做").accessibilityLabel("下一個先做 \(job.title)")
+                }
                 if job.state == .running || job.state == .waiting {
                     Button { center.cancel(job) } label: { Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical) }
                         .buttonStyle(.plain).foregroundStyle(.secondary).help("取消").accessibilityLabel("取消 \(job.title)")
@@ -412,8 +485,8 @@ private struct JobRow: View {
     private var heading: String {
         switch job.state {
         case .waiting: return loc("等待中")
-        case .running: return job.kind == .extract ? loc("正在解壓縮") : job.kind == .test ? loc("正在檢驗") : loc("正在壓縮")
-        case .done: return job.kind == .extract ? loc("解壓縮完成") : job.kind == .test ? loc("沒有損壞") : loc("壓縮完成")
+        case .running: return job.kind.running
+        case .done: return job.kind.done
         case .problem(let title, _, _): return title
         }
     }

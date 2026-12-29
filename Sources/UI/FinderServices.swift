@@ -9,7 +9,7 @@ final class FinderServices: NSObject, ObservableObject {
     private(set) var isPreparing = false
     @Published private(set) var asking: [(model: ArchiveModel, reason: ArchiveModel.PasswordReason)] = []
     private var passwordWindow: NSWindow?
-    var isBusy: Bool { !pending.isEmpty || isPreparing || !asking.isEmpty }
+    var isBusy: Bool { !pending.isEmpty || isPreparing || !asking.isEmpty || ShortcutWork.running > 0 || ArchiveModel.guessing > 0 }
 
     func register() { NSRegisterServicesProvider(self, "SmallZip") }
 
@@ -29,13 +29,16 @@ final class FinderServices: NSObject, ObservableObject {
     @objc func compressForWindows(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) { compressNow(files(pasteboard), .windows) }
 
     /// 從右鍵第一層的選單（Finder 擴充功能）來的。
-    func perform(_ action: FinderBridge.Action, _ files: [URL]) {
+    func perform(_ action: FinderBridge.Action, _ files: [URL], preset: String? = nil) {
         switch action {
         case .extract: extract(files) { $0.deletingLastPathComponent() }
         case .browse: AppDelegate.shared.open(files)
         case .zip: compressNow(files, .share)
         case .windows: compressNow(files, .windows)
         case .compress: AppDelegate.shared.showCompress(files)
+        case .preset:
+            // 卡片剛被刪掉時改成開視窗，讓使用者自己選。
+            if let card = PresetStore.shared.all.first(where: { $0.id == preset }) { compressNow(files, card) } else { AppDelegate.shared.showCompress(files) }
         }
     }
 
@@ -43,8 +46,10 @@ final class FinderServices: NSObject, ObservableObject {
     private func compressNow(_ urls: [URL], _ preset: Preset) {
         guard let first = urls.first else { return }
         isPreparing = true
+        var options = preset.options
+        options.separate = options.separate && urls.count > 1
         let request = CompressRequest(items: urls, destination: first.deletingLastPathComponent(), name: Compressor.defaultName(for: urls),
-                                      options: preset.options, password: nil)
+                                      options: options, password: nil)
         CompressModel.confirmAndRun(request) { [weak self] started in
             self?.isPreparing = false
             if !started { AppDelegate.shared.quitIfIdle() }
@@ -83,18 +88,18 @@ final class FinderServices: NSObject, ObservableObject {
     private func askNext() {
         guard passwordWindow == nil, let next = asking.first else { return }
         passwordWindow = AppDelegate.shared.showPassword(PasswordSheet(name: next.model.url.lastPathComponent, isRetry: next.reason == .wrong, queue: self,
-                                                                      submit: { [weak self] in self?.answer($0, all: $1) }, cancel: { [weak self] in self?.answer(nil, all: $0) }))
+                                                                      submit: { [weak self] in self?.answer($0, all: $1, remember: $2) }, cancel: { [weak self] in self?.answer(nil, all: $0) }))
     }
 
     /// password 是 nil 時表示取消。密碼不對的會再排進來重新詢問。
-    func answer(_ password: String?, all: Bool) {
+    func answer(_ password: String?, all: Bool, remember: Bool = false) {
         guard !asking.isEmpty else { return }
         let answered = all ? asking : [asking[0]]
         asking.removeFirst(answered.count)
         passwordWindow?.orderOut(nil)
         passwordWindow = nil
-        for (model, _) in answered {
-            if let password { model.submit(password: password) } else {
+        for (index, (model, _)) in answered.enumerated() {
+            if let password { model.submit(password: password, remember: remember && index == 0) } else {
                 model.onSettled = nil
                 model.cancelPassword()
                 pending.removeAll { $0 === model }

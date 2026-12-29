@@ -19,6 +19,10 @@ final class AppSettings: ObservableObject {
     @Published var afterExtract: AfterExtract { didSet { defaults.set(afterExtract.rawValue, forKey: "afterExtract") } }
     @Published var revealsResult: Bool { didSet { defaults.set(revealsResult, forKey: "revealsResult") } }
     @Published var showsPreview: Bool { didSet { defaults.set(showsPreview, forKey: "showsPreview") } }
+    /// 壓縮檔內容用大圖示顯示。
+    @Published var showsIcons: Bool { didSet { defaults.set(showsIcons, forKey: "showsIcons") } }
+    /// 在選單列顯示檔案盒；開著時關掉所有視窗也不會結束。
+    @Published var showsShelf: Bool { didSet { defaults.set(showsShelf, forKey: "showsShelf") } }
     var didOnboard: Bool { didSet { defaults.set(didOnboard, forKey: "didOnboard") } }
 
     init(defaults: UserDefaults = .standard) {
@@ -31,6 +35,8 @@ final class AppSettings: ObservableObject {
         afterExtract = value("afterExtract", .keep)
         revealsResult = defaults.object(forKey: "revealsResult") as? Bool ?? true
         showsPreview = defaults.bool(forKey: "showsPreview")
+        showsIcons = defaults.bool(forKey: "showsIcons")
+        showsShelf = defaults.bool(forKey: "showsShelf")
         didOnboard = defaults.bool(forKey: "didOnboard")
     }
 

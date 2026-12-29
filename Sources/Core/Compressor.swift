@@ -95,10 +95,28 @@ struct CompressSource {
 }
 
 enum Compressor {
-    /// 預設檔名：一個項目用它的名稱，多個用「壓縮檔」。
+    /// 預設檔名：一個項目用它的名稱；多個先用名稱共同的開頭，再用所在資料夾的名稱，都不適合才用「壓縮檔」。
     static func defaultName(for items: [URL]) -> String {
-        guard items.count == 1, let item = items.first else { return loc("壓縮檔") }
-        return stem(of: item)
+        if items.count == 1 { return stem(of: items[0]) }
+        guard let first = items.first else { return loc("壓縮檔") }
+        if let shared = commonStart(items.map(stem)) { return shared }
+        let folder = first.deletingLastPathComponent().standardizedFileURL, files = FileManager.default
+        // 桌面、下載這類位置的名稱和內容無關。
+        let general = [.desktopDirectory, .downloadsDirectory, .documentDirectory].flatMap { files.urls(for: $0, in: .userDomainMask) }.map(\.standardizedFileURL.path) + [files.homeDirectoryForCurrentUser.path, "/", "/Volumes"]
+        guard items.allSatisfy({ $0.deletingLastPathComponent().standardizedFileURL == folder }), !general.contains(folder.path) else { return loc("壓縮檔") }
+        return folder.lastPathComponent.precomposedStringWithCanonicalMapping
+    }
+
+    /// 名稱共同的開頭，去掉切到一半的數字和英文字，以及結尾的符號。「報告1、報告2」→「報告」。太短就不用。
+    static func commonStart(_ names: [String]) -> String? {
+        guard var shared = names.first else { return nil }
+        for name in names { shared = shared.commonPrefix(with: name) }
+        let next = names.compactMap { $0.dropFirst(shared.count).first }
+        for isPart in [{ (c: Character) in c.isASCII && c.isNumber }, { (c: Character) in c.isASCII && c.isLetter }] where shared.last.map(isPart) == true && next.contains(where: isPart) {
+            while shared.last.map(isPart) == true { shared.removeLast() }
+        }
+        while let last = shared.last, last.isWhitespace || last.isPunctuation || last.isSymbol { shared.removeLast() }
+        return shared.count >= 2 ? shared : nil
     }
 
     static func stem(of item: URL) -> String {
@@ -232,11 +250,10 @@ enum Compressor {
 extension SevenZip {
     /// 建立壓縮檔；回傳讀不到、沒放進去的檔案。
     func create(_ output: URL, inputs: [String], workingFolder: URL?, followLinks: Bool, excludingNames: [String], excludingPaths: [String],
-                options: CompressOptions, password: String?, token: CancelToken, progress: @escaping (Double) -> Void) throws -> [String] {
-        let id = UUID().uuidString, temporary = FileManager.default.temporaryDirectory
-        let include = temporary.appendingPathComponent("small-zip-\(id)-in.txt"), exclude = temporary.appendingPathComponent("small-zip-\(id)-ex.txt")
-        defer { try? FileManager.default.removeItem(at: include); try? FileManager.default.removeItem(at: exclude) }
-        try Data(inputs.joined(separator: "\n").utf8).write(to: include)
+                options: CompressOptions, password: String?, hidesNames: Bool = true, isUpdate: Bool = false, token: CancelToken, progress: @escaping (Double) -> Void) throws -> [String] {
+        let include = try Self.listFile(inputs)
+        var exclude: URL?
+        defer { try? FileManager.default.removeItem(at: include); if let exclude { try? FileManager.default.removeItem(at: exclude) } }
 
         let mx = "-mx=\([0, 1, 5, 7, 9][options.strength])", isPiped = options.format.tarCompression != nil
         var arguments = ["a", options.format == .zip ? "-tzip" : options.format == .sevenZip ? "-t7z" : "-ttar", "-spd", "-scsUTF-8", "-bso0", isPiped ? "-bsp2" : "-bsp1"]
@@ -248,12 +265,13 @@ extension SevenZip {
         if options.format == .sevenZip { arguments += threads }
         if password != nil {
             arguments.append("-p")
-            arguments.append(options.format == .sevenZip ? "-mhe=on" : options.encryption == .aes ? "-mem=AES256" : "-mem=ZipCrypto")
+            arguments.append(options.format == .sevenZip ? "-mhe=\(hidesNames ? "on" : "off")" : options.encryption == .aes ? "-mem=AES256" : "-mem=ZipCrypto")
         }
         arguments += excludingNames.map { "-xr!" + $0 }
         if !excludingPaths.isEmpty {
-            try Data(excludingPaths.joined(separator: "\n").utf8).write(to: exclude)
-            arguments.append("-x@" + exclude.path)
+            let list = try Self.listFile(excludingPaths)
+            exclude = list
+            arguments.append("-x@" + list.path)
         }
         arguments.append("-i@" + include.path)
         var commands = [arguments + ["--", output.path]]
@@ -261,8 +279,8 @@ extension SevenZip {
             // 先打包成 TAR，直接接給第二個 7zz 壓縮，不必先寫一份沒壓縮的到磁碟。
             commands = [arguments + ["-so", "--", "x.tar"], ["a", "-t" + type, mx, "-bso0", "-bsp0", "-sicontents.tar"] + (type == "xz" ? threads : []) + ["--", output.path]]
         }
-        // 建立時會問兩次密碼。
-        let result = try run(commands, password: password.map { $0 + "\n" + $0 }, token: token, workingFolder: workingFolder, progress: progress)
+        // 建立時會問兩次密碼；加進檔名也加密的壓縮檔時，還要先問一次才打得開。
+        let result = try run(commands, password: password.map { [String](repeating: $0, count: isUpdate && hidesNames ? 3 : 2).joined(separator: "\n") }, token: token, workingFolder: workingFolder, progress: progress)
         if result.status == 0 { return [] }
         let text = result.errors.joined(separator: "\n")
         if text.contains("No space left") || text.contains("errno=28") { throw ArchiveError.failed(loc("磁碟空間不夠，沒有產生壓縮檔。")) }

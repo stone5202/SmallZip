@@ -83,6 +83,7 @@ enum Extractor {
             return true
         }
 
+        try mergeFolders(of: request.tree.root, at: content)
         var base = content
         if let nodes = request.selection, nodes.contains(where: { $0.parent !== nodes[0].parent }) {
             // 選取的項目散在不同資料夾：集中到同一層，再一起整理。
@@ -112,6 +113,28 @@ enum Extractor {
             groupName: request.selection == nil ? groupName(for: request.archive) : nil,
             problems: problems.map(request.tree.readable), droppedLinks: cleaner.droppedLinks + blocked
         )
+    }
+
+    /// 檔名編碼不同的同一個資料夾會解成兩個，合併回一個。
+    private static func mergeFolders(of node: ArchiveNode, at folder: URL) throws {
+        for child in node.children where child.isFolder {
+            let main = folder.appendingPathComponent(child.rawName)
+            for name in child.otherRawNames { try merge(folder.appendingPathComponent(name), into: main) }
+            if itemType(main) == S_IFDIR { try mergeFolders(of: child, at: main) }
+        }
+    }
+
+    private static func merge(_ other: URL, into main: URL) throws {
+        var a = stat(), b = stat()
+        guard lstat(other.path, &a) == 0, a.st_mode & S_IFMT == S_IFDIR else { return }
+        guard lstat(main.path, &b) == 0 else { return try FileManager.default.moveItem(at: other, to: main) }
+        guard b.st_mode & S_IFMT == S_IFDIR, a.st_ino != b.st_ino else { return }   // 只差在組字方式時，磁碟上本來就是同一個
+        chmod(other.path, a.st_mode & 0o777 | 0o700); chmod(main.path, b.st_mode & 0o777 | 0o700)
+        for name in try names(in: other) {
+            let item = other.appendingPathComponent(name), target = main.appendingPathComponent(name)
+            if itemType(item) == S_IFDIR, itemType(target) == S_IFDIR { try merge(item, into: target) } else { _ = try move(item, into: main, as: name) }
+        }
+        remove(other)
     }
 
     /// 「報告.tar.gz」「報告.7z.001」→「報告」。

@@ -13,6 +13,8 @@ final class ArchiveNode: @unchecked Sendable {
     fileprivate(set) var isEncrypted = false
     fileprivate var rawPaths: [String] = []
     fileprivate var folders: [String: ArchiveNode] = [:]
+    /// 同一個資料夾在壓縮檔裡的其他寫法，例如部分項目用 Big5、部分用 UTF-8。
+    fileprivate(set) var otherRawNames: Set<String> = []
 
     init(name: String, rawName: String, isFolder: Bool, parent: ArchiveNode?) {
         self.name = name; self.rawName = rawName; self.isFolder = isFolder; self.parent = parent
@@ -20,6 +22,9 @@ final class ArchiveNode: @unchecked Sendable {
 
     /// 自己和底下所有項目在壓縮檔裡的路徑。
     var allRawPaths: [String] { rawPaths + children.flatMap(\.allRawPaths) }
+
+    /// 只有自己的路徑；沒有另外記錄的資料夾是空的。
+    var rawPathsHere: [String] { rawPaths }
 
     /// 從最上層到自己（不含根）。
     var ancestry: [ArchiveNode] { parent.map { $0.ancestry + [self] } ?? [] }
@@ -80,6 +85,7 @@ struct ArchiveTree {
             let raw = Self.components(entry.rawPath)
             guard let last = raw.last else { continue }
             if !paths.isEmpty, last.hasPrefix("._"), !entry.isFolder, paths.contains(raw.dropLast() + [String(last.dropFirst(2))]) { hiddenCount += 1; continue }
+            if last == "._." { hiddenCount += 1; continue }   // 最外層資料夾自己的附屬檔
             if raw.contains(where: Self.junk.contains) { if !entry.isFolder { hiddenCount += 1 }; continue }
             let names = raw.map { part -> String in
                 if entry.isMarkedUTF8 { return part }
@@ -105,6 +111,7 @@ struct ArchiveTree {
                         node.children.append(new)
                         return new
                     }()
+                    if folder.rawName != raw[index] { folder.otherRawNames.insert(raw[index]) }
                     if isLast { folder.modified = entry.modified; folder.rawPaths.append(entry.rawPath) }
                     node = folder
                 }

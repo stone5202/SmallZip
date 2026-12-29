@@ -20,10 +20,10 @@ struct ArchiveView: View {
         }
         .padding([.horizontal, .bottom], 20)
         .padding(.top, 4)
-        .frame(minWidth: 560, maxWidth: .infinity, minHeight: 440, maxHeight: .infinity, alignment: .topLeading)
+        .frame(minWidth: 560, maxWidth: .infinity, minHeight: 360, maxHeight: .infinity, alignment: .topLeading)
         .tint(Theme.accent)
         .sheet(isPresented: Binding(get: { model.passwordPrompt != nil }, set: { if !$0, model.passwordPrompt != nil { model.cancelPassword() } })) {
-            PasswordSheet(name: model.url.lastPathComponent, isRetry: model.passwordPrompt == .wrong, submit: { password, _ in model.submit(password: password) }, cancel: { _ in model.cancelPassword() })
+            PasswordSheet(name: model.url.lastPathComponent, isRetry: model.passwordPrompt == .wrong, submit: { password, _, remember in model.submit(password: password, remember: remember) }, cancel: { _ in model.cancelPassword() })
         }
     }
 
@@ -45,6 +45,14 @@ struct ArchiveView: View {
             Spacer(minLength: 8)
             if model.state == .ready {
                 SearchField(model: model).frame(minWidth: 110, idealWidth: 180, maxWidth: 180)
+                Picker("顯示方式", selection: $settings.showsIcons) {
+                    Image(systemName: "list.bullet").help("列表").accessibilityLabel("列表").tag(false)
+                    Image(systemName: "square.grid.2x2").help("圖示").accessibilityLabel("圖示").tag(true)
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                Button { AppDelegate.shared.togglePin() } label: { Image(systemName: model.isPinned ? "pin.fill" : "pin") }
+                    .buttonStyle(.borderless).tint(model.isPinned ? Theme.accent : .primary)
+                    .help(model.isPinned ? "取消固定在最上層" : "固定在最上層").accessibilityLabel("固定在最上層").accessibilityAddTraits(model.isPinned ? .isSelected : [])
                 Button { settings.showsPreview.toggle() } label: { Image(systemName: "sidebar.right") }
                     .buttonStyle(.borderless).tint(.primary)
                     .help(settings.showsPreview ? "隱藏預覽欄" : "顯示預覽欄").accessibilityLabel(settings.showsPreview ? "隱藏預覽欄" : "顯示預覽欄")
@@ -88,15 +96,19 @@ struct ArchiveView: View {
 
     private var content: some View {
         Group {
+            OpenedFilesBanner(opened: model.opened)
             if !model.listing.warnings.isEmpty { WarningBanner(text: loc("這個壓縮檔不完整或有損壞，可能只解得出一部分。")) }
             if !model.encodingChoices.isEmpty { EncodingQuestion(model: model) }
             HStack(spacing: 12) {
                 VStack(spacing: 0) {
                     if let results = model.results { resultBar(results.count) } else { pathBar }
                     Divider().opacity(0.6)
-                    if (model.results ?? model.folder.children).isEmpty {
-                        Text(model.results == nil ? "沒有檔案" : "找不到「\(model.query)」").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else { FileTable(model: model) }
+                    Group { if settings.showsIcons { FileGrid(model: model) } else { FileTable(model: model) } }.overlay {
+                        // 沒有檔案時清單還在，才能把檔案拖進來。
+                        if (model.results ?? model.folder.children).isEmpty {
+                            Text(model.results == nil ? "沒有檔案" : "找不到「\(model.query)」").foregroundStyle(.secondary).allowsHitTesting(false)
+                        }
+                    }
                 }
                 .cardSurface()
                 if settings.showsPreview { PreviewPane(model: model) }
@@ -128,6 +140,8 @@ struct ArchiveView: View {
                     }
                 }
             }
+            Button { model.addChosenFiles() } label: { Image(systemName: "plus").fontWeight(.semibold).frame(width: 22, height: 22).contentShape(Rectangle()) }
+                .buttonStyle(.plain).disabled(model.editBlocker != nil).help(model.editBlocker ?? loc("加入檔案到這個資料夾，也可以直接拖進來")).accessibilityLabel("加入檔案")
         }
         .padding(.horizontal, 12).padding(.vertical, 7)
     }
@@ -153,7 +167,7 @@ struct ArchiveView: View {
                 .help("位置可以在設定裡更改（Return）")
         }
         .controlSize(.large)
-        .disabled(model.tree.root.children.isEmpty)
+        .disabled(model.tree.root.children.isEmpty || model.isEditing)
     }
 
     private var status: String {
@@ -174,17 +188,19 @@ struct PasswordSheet: View {
     let isRetry: Bool
     /// 一次解好幾個壓縮檔時，還在等密碼的清單。
     var queue: FinderServices?
-    let submit: (String, Bool) -> Void
+    /// 密碼、套用到全部、要不要記住。
+    let submit: (String, Bool, Bool) -> Void
     let cancel: (Bool) -> Void
     @State private var appliesToAll = true
+    @State private var remembers = false
     @State private var password = ""
     @State private var isVisible = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                IconChip(symbol: "lock.fill", color: .orange, size: 32)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                IconChip(symbol: "lock.fill", color: .orange, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(isRetry ? "密碼不對，再試一次" : "需要密碼").font(.headline)
                     Text(name).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -198,17 +214,19 @@ struct PasswordSheet: View {
                 .focused($isFocused)
                 Button { isVisible.toggle(); isFocused = true } label: { Image(systemName: isVisible ? "eye.slash" : "eye") }
                     .buttonStyle(.borderless).help(isVisible ? "隱藏密碼" : "顯示密碼").accessibilityLabel(isVisible ? "隱藏密碼" : "顯示密碼")
+                VaultButton { submit($0, appliesToAll, false) }
             }
+            Toggle("記在密碼本，下次可以直接選", isOn: $remembers)
             if let queue { ApplyToAll(queue: queue, isOn: $appliesToAll) }
             HStack {
-                Text(queue == nil ? "密碼只留在這個視窗，關掉就清除" : "密碼用完就清除").font(.caption).foregroundStyle(.secondary)
+                Text(remembers ? "確認密碼正確後才會記住" : queue == nil ? "密碼只留在這個視窗，關掉就清除" : "密碼用完就清除").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("取消", role: .cancel) { cancel(appliesToAll) }.keyboardShortcut(.cancelAction)
-                Button("確定") { submit(password, appliesToAll) }.keyboardShortcut(.defaultAction).disabled(password.isEmpty)
+                Button("確定") { submit(password, appliesToAll, remembers) }.keyboardShortcut(.defaultAction).disabled(password.isEmpty)
             }
         }
-        .padding(20)
-        .frame(width: 420)
+        .padding(16)
+        .frame(width: 330)
         .tint(Theme.accent)
         .onAppear { isFocused = true }
     }

@@ -27,22 +27,14 @@ struct FileTable: NSViewRepresentable {
             if id == "size" { column.headerCell.alignment = .right }
             table.addTableColumn(column)
         }
-        table.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
+        table.sortDescriptors = [model.order]
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
         table.target = context.coordinator
         table.doubleAction = #selector(Coordinator.openClicked)
         table.setDraggingSourceOperationMask(.copy, forLocal: false)
-        table.onGoUp = { [weak model] in model?.goUp() }
-        table.onOpen = { [weak coordinator = context.coordinator] in coordinator?.openSelected() }
-        table.onPreview = { [weak coordinator = context.coordinator] in coordinator?.quickLook.toggle() }
-        table.onType = { [weak model] event in
-            // 在清單上直接打字就開始搜尋。
-            guard let field = model?.searchField, field.window?.makeFirstResponder(field) == true, let editor = field.currentEditor() else { return }
-            editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)
-            editor.keyDown(with: event)
-        }
-        table.quickLook = context.coordinator.quickLook
+        table.registerForDraggedTypes([.fileURL])
+        table.keys = context.coordinator
         table.setAccessibilityLabel(loc("壓縮檔內容"))
 
         let menu = NSMenu()
@@ -55,39 +47,20 @@ struct FileTable: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         context.coordinator.table = table
-        context.coordinator.quickLook.table = table
-        model.table = table
+        context.coordinator.quickLook.list = table
+        model.list = table
+        model.focusList = { [weak coordinator = context.coordinator] in coordinator?.focus() }
         return scroll
     }
 
     func updateNSView(_ view: NSScrollView, context: Context) { context.coordinator.update() }
 
-    /// 鍵盤操作：⌘↑ 回上層、⌘↓ 打開、空白鍵預覽、直接打字搜尋。
     final class KeyTable: NSTableView {
-        var onGoUp: (() -> Void)?
-        var onOpen: (() -> Void)?
-        var onPreview: (() -> Void)?
-        var onType: ((NSEvent) -> Void)?
-        var quickLook: QuickLook?
-
-        override func keyDown(with event: NSEvent) {
-            guard event.modifierFlags.contains(.command) else {
-                let text = event.charactersIgnoringModifiers?.unicodeScalars.first
-                if text == " " { onPreview?() }
-                else if event.modifierFlags.isDisjoint(with: [.control, .option]), let text, text.value > 0x20, text.value != 0x7F, !(0xF700...0xF8FF).contains(text.value) { onType?(event) }
-                else { super.keyDown(with: event) }
-                return
-            }
-            switch event.specialKey {
-            case .upArrow: onGoUp?()
-            case .downArrow: onOpen?()
-            default: super.keyDown(with: event)
-            }
-        }
-
-        override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { quickLook != nil }
-        override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { quickLook?.begin(panel) }
-        override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { quickLook?.end(panel) }
+        weak var keys: Coordinator?
+        override func keyDown(with event: NSEvent) { if keys?.handle(event) != true { super.keyDown(with: event) } }
+        override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { keys != nil }
+        override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) { keys?.quickLook.begin(panel) }
+        override func endPreviewPanelControl(_ panel: QLPreviewPanel!) { keys?.quickLook.end(panel) }
     }
 
     // MARK: 圖示與類型
@@ -108,9 +81,11 @@ struct FileTable: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate, NSFilePromiseProviderDelegate {
+    final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate, NSFilePromiseProviderDelegate, NSCollectionViewDataSource, NSCollectionViewDelegate {
         private let model: ArchiveModel
+        /// 清單和圖示只會有一個。
         weak var table: NSTableView?
+        weak var grid: FileGrid.KeyGrid?
         let quickLook: QuickLook
         private var shown = -1
         private var selectedIDs = Set<ObjectIdentifier>()
@@ -123,42 +98,102 @@ struct FileTable: NSViewRepresentable {
             return queue
         }()
 
-        init(_ model: ArchiveModel) { self.model = model; quickLook = QuickLook(model) }
+        init(_ model: ArchiveModel) {
+            self.model = model
+            quickLook = QuickLook(model)
+            super.init()
+            model.thumbnails.onReady = { [weak self] node, image in
+                guard let self, let index = self.rows.firstIndex(where: { $0 === node }) else { return }
+                self.grid?.item(at: index)?.imageView?.image = image
+            }
+        }
+
+        /// 鍵盤操作：⌘↑ 回上層、⌘↓ 打開、空白鍵預覽、⌫ 刪除、直接打字搜尋。
+        func handle(_ event: NSEvent) -> Bool {
+            if event.specialKey == .delete || event.specialKey == .deleteForward { model.deleteSelection(); return true }
+            if event.modifierFlags.contains(.command) {
+                switch event.specialKey {
+                case .upArrow: model.goUp()
+                case .downArrow: openSelected()
+                default: return false
+                }
+                return true
+            }
+            guard let text = event.charactersIgnoringModifiers?.unicodeScalars.first else { return false }
+            if text == " " { quickLook.toggle(); return true }
+            guard event.modifierFlags.isDisjoint(with: [.control, .option]), text.value > 0x20, text.value != 0x7F, !(0xF700...0xF8FF).contains(text.value) else { return false }
+            // 直接打字就開始搜尋。
+            guard let field = model.searchField, field.window?.makeFirstResponder(field) == true, let editor = field.currentEditor() else { return true }
+            editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)
+            editor.keyDown(with: event)
+            return true
+        }
 
         func update() {
             guard shown != model.listID else { return }
             shown = model.listID
+            let kept = model.selection   // 切換清單和圖示時，畫面上要看得出還選著什麼
             table?.tableColumn(withIdentifier: .init("place"))?.isHidden = model.results == nil
             table?.sizeToFit()
             sort()
             table?.deselectAll(nil)
-            let row = model.focus.flatMap { node in rows.firstIndex { $0 === node } } ?? 0
-            if model.focus != nil, !rows.isEmpty { table?.selectRowIndexes([row], byExtendingSelection: false) }
-            if !rows.isEmpty { table?.scrollRowToVisible(row) }
+            grid?.deselectAll(nil)
+            guard !rows.isEmpty else { return }
+            let focus = model.focus.flatMap { node in rows.firstIndex { $0 === node } }
+            let chosen = kept.isEmpty ? IndexSet(focus.map { [$0] } ?? []) : IndexSet(kept.compactMap { node in rows.firstIndex { $0 === node } })
+            let row = chosen.first ?? 0
+            select(chosen)
+            table?.scrollRowToVisible(row)
+            grid?.scrollToItems(at: [IndexPath(item: row, section: 0)], scrollPosition: .nearestHorizontalEdge)
+        }
+
+        private func select(_ rows: IndexSet) {
+            table?.selectRowIndexes(rows, byExtendingSelection: false)
+            grid?.selectionIndexPaths = Set(rows.map { IndexPath(item: $0, section: 0) })
+            selectionChanged()   // 程式設定的選取不一定會通知
+        }
+
+        /// 鍵盤移到清單；還沒選就選第一個。
+        func focus() {
+            guard !rows.isEmpty, let view = table ?? grid else { return }
+            view.window?.makeFirstResponder(view)
+            if selected.isEmpty { select([0]) }
         }
 
         private func sort() {
-            guard let table else { return }
-            let order = table.sortDescriptors.first, up = order?.ascending ?? true
+            guard table != nil || grid != nil else { return }
+            let order = model.order, up = order.ascending
             rows = (model.results ?? model.folder.children).sorted { a, b in
                 if a.isFolder != b.isFolder { return a.isFolder }
                 let byName = a.name.localizedStandardCompare(b.name)
                 let result: ComparisonResult
-                switch order?.key {
+                switch order.key {
                 case "size" where a.size != b.size: result = a.size < b.size ? .orderedAscending : .orderedDescending
                 case "modified" where a.modified != b.modified: result = a.modified < b.modified ? .orderedAscending : .orderedDescending
                 default: result = byName
                 }
                 return result == (up ? .orderedAscending : .orderedDescending)
             }
-            table.reloadData()
+            table?.reloadData()
+            grid?.reloadData()
         }
 
         // MARK: 內容
 
         func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
-        func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) { sort() }
+        func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
+            if let order = tableView.sortDescriptors.first { model.order = order }
+            sort()
+        }
+
+        func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int { rows.count }
+
+        func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
+            let item = collectionView.makeItem(withIdentifier: FileGrid.GridItem.id, for: indexPath), node = rows[indexPath.item]
+            (item as? FileGrid.GridItem)?.show(node, model.thumbnails.image(node) ?? FileTable.icon(node))
+            return item
+        }
 
         func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
             guard let column else { return nil }
@@ -214,21 +249,29 @@ struct FileTable: NSViewRepresentable {
 
         // MARK: 選取與打開
 
-        private var selected: [ArchiveNode] { table?.selectedRowIndexes.compactMap { rows.indices.contains($0) ? rows[$0] : nil } ?? [] }
+        private var selected: [ArchiveNode] {
+            let indexes = table?.selectedRowIndexes ?? IndexSet(grid?.selectionIndexPaths.map(\.item) ?? [])
+            return indexes.compactMap { rows.indices.contains($0) ? rows[$0] : nil }
+        }
+        private var clicked: Int { table?.clickedRow ?? grid?.clicked ?? -1 }
 
-        func tableViewSelectionDidChange(_ notification: Notification) {
+        func tableViewSelectionDidChange(_ notification: Notification) { selectionChanged() }
+        func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) { selectionChanged() }
+        func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) { selectionChanged() }
+
+        private func selectionChanged() {
             let new = selected
             selectedIDs = Set(new.map(ObjectIdentifier.init))
             if !new.elementsEqual(model.selection, by: ===) { model.selection = new; quickLook.selectionChanged() }
         }
 
-        @objc func openClicked() { if let row = table?.clickedRow, rows.indices.contains(row) { model.open(rows[row]) } }
+        @objc func openClicked() { if rows.indices.contains(clicked) { model.open(rows[clicked]) } }
         func openSelected() { if let node = selected.first, selected.count == 1 { model.open(node) } }
 
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
-            guard let row = table?.clickedRow, rows.indices.contains(row) else { return }
-            if table?.isRowSelected(row) == false { table?.selectRowIndexes([row], byExtendingSelection: false) }
+            guard rows.indices.contains(clicked) else { return }
+            if !selected.contains(where: { $0 === rows[clicked] }) { select([clicked]) }
             if selected.count == 1, let node = selected.first {
                 menu.addItem(withTitle: loc("打開"), action: #selector(menuOpen), keyEquivalent: "").target = self
                 if !node.isFolder { menu.addItem(withTitle: loc("預覽"), action: #selector(menuPreview), keyEquivalent: "").target = self }
@@ -237,17 +280,64 @@ struct FileTable: NSViewRepresentable {
             }
             menu.addItem(withTitle: loc("解壓縮"), action: #selector(menuExtract), keyEquivalent: "").target = self
             menu.addItem(withTitle: loc("解壓縮到…"), action: #selector(menuExtractTo), keyEquivalent: "").target = self
+            guard model.editBlocker == nil else { return }
+            menu.addItem(.separator())
+            if selected.count == 1 { menu.addItem(withTitle: loc("改名…"), action: #selector(menuRename), keyEquivalent: "").target = self }
+            menu.addItem(withTitle: loc("從壓縮檔刪除…"), action: #selector(menuDelete), keyEquivalent: "").target = self
         }
 
         @objc private func menuOpen() { openSelected() }
         @objc private func menuPreview() { quickLook.toggle() }
         @objc private func menuReveal() { if let node = selected.first, let parent = node.parent { model.enter(parent, selecting: node) } }
         @objc private func menuExtract() { model.extract(selected) }
+        @objc private func menuRename() { model.renameSelection() }
+        @objc private func menuDelete() { model.deleteSelection() }
         @objc private func menuExtractTo() { model.extractToChosenFolder() }
+
+        // MARK: 從 Finder 拖進來
+
+        /// 拖到資料夾上就放進那個資料夾，其他位置放進目前的資料夾；搜尋結果裡只能拖到資料夾上。
+        private func dropFolder(_ row: Int, isOn: Bool) -> ArchiveNode? {
+            if isOn, rows.indices.contains(row), rows[row].isFolder { return rows[row] }
+            return model.results == nil ? model.folder : nil
+        }
+
+        func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int, proposedDropOperation operation: NSTableView.DropOperation) -> NSDragOperation {
+            guard info.draggingSource as? NSTableView !== tableView, model.editBlocker == nil, let folder = dropFolder(row, isOn: operation == .on) else { return [] }
+            if folder === model.folder { tableView.setDropRow(-1, dropOperation: .on) }
+            return .copy
+        }
+
+        func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation operation: NSTableView.DropOperation) -> Bool {
+            accept(info, dropFolder(row, isOn: operation == .on))
+        }
+
+        func collectionView(_ collectionView: NSCollectionView, validateDrop info: NSDraggingInfo, proposedIndexPath path: AutoreleasingUnsafeMutablePointer<NSIndexPath>,
+                            dropOperation operation: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
+            guard info.draggingSource as? NSCollectionView !== collectionView, model.editBlocker == nil, let folder = dropFolder(path.pointee.item, isOn: operation.pointee == .on) else { return [] }
+            // 不是放在資料夾圖示上，就是放進目前的資料夾，不標示任何項目。
+            if folder === model.folder { path.pointee = NSIndexPath(forItem: rows.count, inSection: 0); operation.pointee = .before }
+            return .copy
+        }
+
+        func collectionView(_ collectionView: NSCollectionView, acceptDrop info: NSDraggingInfo, indexPath: IndexPath, dropOperation: NSCollectionView.DropOperation) -> Bool {
+            accept(info, dropFolder(indexPath.item, isOn: dropOperation == .on))
+        }
+
+        private func accept(_ info: NSDraggingInfo, _ folder: ArchiveNode?) -> Bool {
+            guard let folder, let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty else { return false }
+            // 先讓拖放結束，才不會在詢問要不要取代時卡住 Finder。
+            DispatchQueue.main.async { self.model.add(urls, to: folder) }
+            return true
+        }
 
         // MARK: 拖到 Finder
 
-        func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? { writer(row) }
+        func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> NSPasteboardWriting? { writer(indexPath.item) }
+        func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forItemsAt indexPaths: Set<IndexPath>) { beginDrag(IndexSet(indexPaths.map(\.item))) }
+
+        private func writer(_ row: Int) -> NSPasteboardWriting? {
             let node = rows[row]
             // 搜尋結果裡，已經跟著上層資料夾一起拖的就不用再拖一次。
             if model.results != nil, selectedIDs.contains(ObjectIdentifier(node)), node.ancestry.dropLast().contains(where: { selectedIDs.contains(ObjectIdentifier($0)) }) { return nil }
@@ -263,7 +353,9 @@ struct FileTable: NSViewRepresentable {
             return provider
         }
 
-        func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet) {
+        func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet) { beginDrag(rowIndexes) }
+
+        private func beginDrag(_ rowIndexes: IndexSet) {
             let items = pendingItems.filter { item in rowIndexes.contains { rows[$0] === item.node } }, nodes = items.map(\.node)
             guard !nodes.isEmpty else { return }
             let request = model.request(nodes, to: FileManager.default.temporaryDirectory)
