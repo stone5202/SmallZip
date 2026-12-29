@@ -1,0 +1,27 @@
+name: 回報問題 / Report a problem
+description: 解不開、壓縮失敗或操作不正常 / Something doesn't work
+body:
+  - type: markdown
+    attributes:
+      value: |
+        請不要附上含有個人資料的檔案。
+        Please don't attach files that contain personal data.
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事 / What happened
+      description: 做了什麼、看到什麼、原本以為會怎樣 / What you did, what you saw, what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 診斷資訊 / Diagnostics
+      description: 失敗訊息下方的「複製診斷資訊」，不含檔名和密碼 / "Copy Diagnostics" under the error. It contains no file names or passwords.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: 小壓縮與 macOS 版本 / SmallZip and macOS version
+    validations:
+      required: true

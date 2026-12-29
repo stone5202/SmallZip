@@ -1,0 +1,16 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 解壓縮
+        run: Tests/run.sh
+      - name: 壓縮
+        run: Tests/run-compress.sh
+      - name: 建置發布檔
+        run: ./build.sh --release
